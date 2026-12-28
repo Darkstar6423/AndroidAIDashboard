@@ -70,6 +70,11 @@
     <string name="menu_permissions">Permissions</string>
     <string name="menu_openwebui">Open WebUI</string>
     <string name="menu_webdav">WebDAV</string>
+    <string name="menu_voice">Voice</string>
+    <string name="voice_wake_words">Wake phrases (one per line)</string>
+    <string name="voice_wake_help">Saying any of these wakes the screen, and what you say after it is taken as a command or a question. Capitals and punctuation don\'t matter. Add the spellings the recogniser tends to hear (check the voice status line under Permissions).</string>
+    <string name="voice_defaults">Defaults</string>
+    <string name="voice_wake_empty">Enter at least one wake phrase</string>
     <string name="permissions_all_good">All set</string>
     <plurals name="permissions_need_attention">
         <item quantity="one">%d item needs attention</item>

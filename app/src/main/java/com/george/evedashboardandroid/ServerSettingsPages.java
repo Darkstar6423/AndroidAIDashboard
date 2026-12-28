@@ -12,7 +12,7 @@ import androidx.core.content.ContextCompat;
 import com.google.android.material.textfield.TextInputLayout;
 
 /**
- * Binds the "Open WebUI" and "WebDAV" pages of the settings drawer: loads the saved values into
+ * Binds the "Voice", "Open WebUI" and "WebDAV" pages of the settings drawer: loads the saved values into
  * the fields, and handles the Save and Test connection buttons.
  */
 public final class ServerSettingsPages {
@@ -26,6 +26,10 @@ public final class ServerSettingsPages {
 
     private final EditText davUrl, davUser, davPass;
     private final TextView davResult;
+
+    private final EditText wakeWords;
+    private final TextInputLayout wakeWordsLayout;
+    private final TextView voiceResult;
 
     /** {@code onOpenWebUiSaved} runs after the Open WebUI settings are saved. */
     public ServerSettingsPages(Activity activity, ServerSettings settings, Runnable onOpenWebUiSaved) {
@@ -47,6 +51,26 @@ public final class ServerSettingsPages {
         davResult = activity.findViewById(R.id.dav_result);
         Button davSave = activity.findViewById(R.id.dav_save);
         Button davTest = activity.findViewById(R.id.dav_test);
+
+        wakeWords = activity.findViewById(R.id.voice_wake_words);
+        wakeWordsLayout = activity.findViewById(R.id.voice_wake_layout);
+        voiceResult = activity.findViewById(R.id.voice_result);
+        activity.findViewById(R.id.voice_save).setOnClickListener(v -> {
+            if (ServerSettings.parseWakeWords(text(wakeWords)).isEmpty()) {
+                wakeWordsLayout.setError(activity.getString(R.string.voice_wake_empty));
+                return;
+            }
+            wakeWordsLayout.setError(null);
+            settings.setWakeWords(text(wakeWords));
+            wakeWords.setText(String.join("\n", settings.getWakeWords())); // tidied up
+            show(voiceResult, true, activity.getString(R.string.server_saved));
+            hideKeyboard(v);
+        });
+        activity.findViewById(R.id.voice_defaults).setOnClickListener(v -> {
+            wakeWordsLayout.setError(null);
+            wakeWords.setText(String.join("\n", ServerSettings.DEFAULT_WAKE_WORDS));
+            voiceResult.setVisibility(View.GONE);
+        });
 
         owuiSave.setOnClickListener(v -> {
             Integer followUp = followUpSeconds();
@@ -111,6 +135,14 @@ public final class ServerSettingsPages {
         davUser.setText(settings.getWebDavUsername());
         davPass.setText(settings.getWebDavPassword());
         davResult.setVisibility(View.GONE);
+
+        wakeWords.setText(String.join("\n", settings.getWakeWords()));
+        wakeWordsLayout.setError(null);
+        voiceResult.setVisibility(View.GONE);
+    }
+
+    public String voiceSummary() {
+        return String.join(", ", settings.getWakeWords());
     }
 
     /** One-line summaries for the settings menu. */

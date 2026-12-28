@@ -17,6 +17,16 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/menu_voice"
+        style="@style/SettingsMenuRow">
+        <LinearLayout style="@style/SettingsMenuText">
+            <TextView style="@style/SettingsMenuTitle" android:text="@string/menu_voice" />
+            <TextView android:id="@+id/menu_voice_summary" style="@style/SettingsMenuSummary" />
+        </LinearLayout>
+        <TextView style="@style/SettingsMenuChevron" />
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/menu_openwebui"
         style="@style/SettingsMenuRow">
         <LinearLayout style="@style/SettingsMenuText">

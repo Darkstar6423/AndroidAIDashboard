@@ -145,6 +145,7 @@
             <include layout="@layout/settings_page_permissions" />
             <include layout="@layout/settings_page_openwebui" />
             <include layout="@layout/settings_page_webdav" />
+            <include layout="@layout/settings_page_voice" />
         </LinearLayout>
     </ScrollView>
 

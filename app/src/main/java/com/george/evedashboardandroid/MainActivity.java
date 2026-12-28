@@ -75,8 +75,8 @@ public class MainActivity extends AppCompatActivity {
     private TextView settingsTitle;
     private View settingsBack;
     private View settingsScroll;
-    private View pageMenu, pagePermissions, pageOpenWebUi, pageWebDav;
-    private TextView permissionsSummary, openWebUiSummary, webDavSummary;
+    private View pageMenu, pagePermissions, pageOpenWebUi, pageWebDav, pageVoice;
+    private TextView permissionsSummary, openWebUiSummary, webDavSummary, voiceSummary;
     private AppDrawerAdapter drawerAdapter;
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -170,6 +170,8 @@ public class MainActivity extends AppCompatActivity {
         pagePermissions = findViewById(R.id.settings_page_permissions);
         pageOpenWebUi = findViewById(R.id.settings_page_openwebui);
         pageWebDav = findViewById(R.id.settings_page_webdav);
+        pageVoice = findViewById(R.id.settings_page_voice);
+        voiceSummary = findViewById(R.id.menu_voice_summary);
         permissionsSummary = findViewById(R.id.menu_permissions_summary);
         openWebUiSummary = findViewById(R.id.menu_openwebui_summary);
         webDavSummary = findViewById(R.id.menu_webdav_summary);
@@ -183,6 +185,10 @@ public class MainActivity extends AppCompatActivity {
         settingsBack.setOnClickListener(v -> showSettingsPage(pageMenu, R.string.settings));
         findViewById(R.id.menu_permissions).setOnClickListener(v ->
                 showSettingsPage(pagePermissions, R.string.menu_permissions));
+        findViewById(R.id.menu_voice).setOnClickListener(v -> {
+            serverPages.load();
+            showSettingsPage(pageVoice, R.string.menu_voice);
+        });
         findViewById(R.id.menu_openwebui).setOnClickListener(v -> {
             serverPages.load();
             showSettingsPage(pageOpenWebUi, R.string.menu_openwebui);
@@ -337,7 +343,7 @@ public class MainActivity extends AppCompatActivity {
 
     /** Shows one page of the settings drawer (the menu or a submenu) and hides the others. */
     private void showSettingsPage(View page, int titleRes) {
-        for (View p : new View[]{pageMenu, pagePermissions, pageOpenWebUi, pageWebDav}) {
+        for (View p : new View[]{pageMenu, pagePermissions, pageOpenWebUi, pageWebDav, pageVoice}) {
             p.setVisibility(p == page ? View.VISIBLE : View.GONE);
         }
         settingsTitle.setText(titleRes);
@@ -386,6 +392,7 @@ public class MainActivity extends AppCompatActivity {
                 : getResources().getQuantityString(R.plurals.permissions_need_attention, needAttention, needAttention));
         openWebUiSummary.setText(serverPages.openWebUiSummary());
         webDavSummary.setText(serverPages.webDavSummary());
+        voiceSummary.setText(serverPages.voiceSummary());
 
         pinStatus.setText(pinned ? R.string.pin_yes : R.string.pin_no);
         pinButton.setVisibility(pinned ? View.GONE : View.VISIBLE);

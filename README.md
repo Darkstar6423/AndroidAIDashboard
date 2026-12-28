@@ -14,7 +14,7 @@ EVE Dashboard is an Android home-screen app (a launcher) that turns a tablet int
 
 ### Voice control
 - **It is always listening,** in a microphone foreground service that keeps running in the background. The speech recognizer's beeps are muted.
-- **Wake words** ("Hey Eve", "Hey Evie", "Hey Eva") wake the screen. Anything you say after the wake word is treated as a command or a question. If you say only the wake word, it plays a short tone and listens for your question.
+- **Wake words** wake the screen. They are set in **Settings › Voice** and default to "Hey Eve", "Hey Evie" and "Hey Evelyn". Anything you say after the wake word is treated as a command or a question. If you say only the wake word, it plays a short tone and listens for your question.
 - **Built-in commands** are defined in a list in `VoiceCommandService`:
 
   | Command | Example phrases |
@@ -42,8 +42,9 @@ EVE Dashboard is an Android home-screen app (a launcher) that turns a tablet int
 - **Arrows switch months.** The calendar stays open until you close it or say "sleep".
 
 ### Settings
-The side drawer has three pages:
+The side drawer has four pages:
 - **Permissions** shows the status of each permission and setup step, with a button for each: microphone, default home app, battery optimisation, sleep (device admin), screen lock, and pinning.
+- **Voice:** the wake phrases, one per line, with a button to restore the defaults.
 - **Open WebUI:** server address, API key, model (name or id), and how many seconds conversation mode lasts, with a connection test.
 - **WebDAV:** server address, username and password, with a connection test.
 

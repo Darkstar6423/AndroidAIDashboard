@@ -60,7 +60,8 @@ public class VoiceCommandService extends Service {
     // ------------------------------------------------------------------ configuration
 
     /**
-     * Saying one of {@link #WAKE_WORDS} always wakes the screen. What is said after it is then:
+     * Saying one of the wake phrases (Settings › Voice; {@link ServerSettings#DEFAULT_WAKE_WORDS}
+     * until changed) always wakes the screen. What is said after it is then:
      * - run as a command if it matches one ("hey eve, what time is it"), or
      * - otherwise sent to Open WebUI as a question, and the answer is read aloud.
      * Saying only the wake word makes EVE beep as soon as it is listening, and treat the next
@@ -78,7 +79,6 @@ public class VoiceCommandService extends Service {
      * "Evie" or "Eva", hence the extra spellings.
      */
     private static final boolean REQUIRE_WAKE_WORD = false;
-    private static final List<String> WAKE_WORDS = Arrays.asList("Hey eve", "Hey eve", "Hey evie", "Hey Evelyn");
 
     /**
      * Use Google's on-device speech model instead of its online one. On-device keeps audio on the
@@ -411,6 +411,7 @@ public class VoiceCommandService extends Service {
     /** The recognizer gives several guesses, best first. Run the first command any guess matches. */
     private void handleCandidates(List<String> candidates) {
         if (candidates.isEmpty()) return;
+        List<String> wakeWords = serverSettings.getWakeWords(); // read each time: changes apply at once
 
         // 0. Expecting a question (after the wake word alone, or a follow-up in conversation
         //    mode): this sentence is the request. A wake word in it is ignored.
@@ -421,8 +422,8 @@ public class VoiceCommandService extends Service {
             // In conversation mode anything heard counts, so skip stray noise ("uh", "a").
             if (followUp && normalize(heard).length() < 2) return;
             if (followUp) Log.i(TAG, "Follow-up \"" + heard + "\"");
-            String after = textAfterWakeWord(normalize(heard));
-            String original = after != null ? questionAfterWakeWord(heard) : null;
+            String after = textAfterWakeWord(normalize(heard), wakeWords);
+            String original = after != null ? questionAfterWakeWord(heard, wakeWords) : null;
             String request = after == null ? heard : (original != null ? original : after);
             if (request.trim().isEmpty()) {
                 awaitingQuestion = true; // only the wake word again: keep waiting
@@ -436,7 +437,7 @@ public class VoiceCommandService extends Service {
 
         // 1. A wake word in any guess: wake the screen, then a command or a question after it.
         for (String candidate : candidates) {
-            String after = textAfterWakeWord(normalize(candidate));
+            String after = textAfterWakeWord(normalize(candidate), wakeWords);
             if (after == null) continue;
 
             Log.i(TAG, "Wake word in \"" + candidate + "\"");
@@ -445,7 +446,7 @@ public class VoiceCommandService extends Service {
             if (command != null) {
                 run(command, candidate);
             } else if (!after.isEmpty()) {
-                String original = questionAfterWakeWord(candidate);
+                String original = questionAfterWakeWord(candidate, wakeWords);
                 ask(original != null && !original.isEmpty() ? original : after);
             } else {
                 // Only the wake word: the next sentence is the question. onResults restarts the
@@ -545,9 +546,9 @@ public class VoiceCommandService extends Service {
      * was said. {@code text} must already be normalized.
      */
     @Nullable
-    private static String textAfterWakeWord(String text) {
+    private static String textAfterWakeWord(String text, List<String> wakeWords) {
         String padded = " " + text + " ";
-        for (String wake : WAKE_WORDS) {
+        for (String wake : wakeWords) {
             String w = normalize(wake);
             if (w.isEmpty()) continue;
             int i = padded.indexOf(" " + w + " ");
@@ -561,8 +562,8 @@ public class VoiceCommandService extends Service {
      * ("Hey Evie, what's 15% of 80?" -> "What's 15% of 80?"). Null if no wake word is found.
      */
     @Nullable
-    static String questionAfterWakeWord(String heard) {
-        for (String wake : WAKE_WORDS) {
+    static String questionAfterWakeWord(String heard, List<String> wakeWords) {
+        for (String wake : wakeWords) {
             String[] words = normalize(wake).split(" ");
             if (words.length == 0 || words[0].isEmpty()) continue;
             StringBuilder regex = new StringBuilder("(?is)(?<![\\p{L}\\d])");

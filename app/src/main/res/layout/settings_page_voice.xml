@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings › Voice: the wake phrases. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_page_voice"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <TextView style="@style/SettingsHelp" android:text="@string/voice_wake_help" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/voice_wake_layout"
+        style="@style/SettingsField"
+        android:hint="@string/voice_wake_words">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/voice_wake_words"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top|start"
+            android:inputType="textMultiLine|textCapSentences"
+            android:minLines="3" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <LinearLayout style="@style/SettingsActions">
+        <Button android:id="@+id/voice_save" style="@style/SettingsButton" android:text="@string/server_save" />
+        <Button
+            android:id="@+id/voice_defaults"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/voice_defaults" />
+    </LinearLayout>
+
+    <TextView android:id="@+id/voice_result" style="@style/SettingsResult" />
+</LinearLayout>
