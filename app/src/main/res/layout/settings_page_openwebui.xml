@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings › Open WebUI: server address, API key and model. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/settings_page_openwebui"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <TextView style="@style/SettingsHelp" android:text="@string/owui_help" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/SettingsField"
+        android:hint="@string/owui_url">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/owui_url"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textUri" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/SettingsField"
+        android:hint="@string/owui_key"
+        app:endIconMode="password_toggle">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/owui_key"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textPassword" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/SettingsField"
+        android:hint="@string/owui_model">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/owui_model"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="text" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <!-- Conversation mode: seconds after an answer that a follow-up needs no wake word -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/owui_follow_up_layout"
+        style="@style/SettingsField"
+        android:hint="@string/owui_follow_up"
+        app:helperText="@string/owui_follow_up_help"
+        app:helperTextEnabled="true">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/owui_follow_up"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="number"
+            android:maxLength="3" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <LinearLayout style="@style/SettingsActions">
+        <Button android:id="@+id/owui_save" style="@style/SettingsButton" android:text="@string/server_save" />
+        <Button
+            android:id="@+id/owui_test"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/server_test" />
+    </LinearLayout>
+
+    <TextView android:id="@+id/owui_result" style="@style/SettingsResult" />
+</LinearLayout>

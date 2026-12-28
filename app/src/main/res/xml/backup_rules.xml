@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup rules for Android 11 and lower. See https://developer.android.com/guide/topics/data/autobackup -->
+<full-backup-content>
+    <!-- Server addresses, API keys and passwords stay on the device. -->
+    <exclude domain="sharedpref" path="servers.xml" />
+</full-backup-content>

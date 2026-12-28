@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Root is a DrawerLayout: the dashboard is the main content, and the settings panel
+    slides in from the end (right) edge.
+-->
+<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/dash_background"
+    tools:context=".MainActivity">
+
+    <!-- ===================== Main content: the dashboard ===================== -->
+    <FrameLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <!-- Clock with the status icon underneath, centered on screen -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextClock
+                android:id="@+id/clock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour="h:mm"
+                android:format24Hour="HH:mm"
+                android:textColor="@color/dash_text"
+                android:textSize="120sp" />
+
+            <!-- Placeholder status icon: a plain white circle for now -->
+            <ImageView
+                android:id="@+id/status_icon"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginTop="16dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/circle_white" />
+        </LinearLayout>
+
+        <!-- Voice chat with Open WebUI, over the clock -->
+        <include layout="@layout/chat_window" />
+
+        <!-- Month calendar from WebDAV/CalDAV, over the chat -->
+        <include layout="@layout/calendar_window" />
+
+        <ImageButton
+            android:id="@+id/btn_settings"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="top|end"
+            android:layout_margin="16dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/settings_open"
+            android:src="@drawable/ic_settings"
+            android:tint="@color/dash_text_dim" />
+
+        <!-- App drawer overlay (opened from settings), hidden until needed -->
+        <FrameLayout
+            android:id="@+id/drawer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/dash_background"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone">
+
+            <GridView
+                android:id="@+id/app_grid"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:columnWidth="80dp"
+                android:horizontalSpacing="8dp"
+                android:numColumns="auto_fit"
+                android:padding="16dp"
+                android:stretchMode="columnWidth"
+                android:verticalSpacing="16dp" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <!-- ===================== Side drawer: settings =====================
+         A header (back, title, close) over one page at a time: the menu or a submenu.
+         Pages live in settings_page_*.xml. -->
+    <ScrollView
+        android:id="@+id/settings_panel"
+        android:layout_width="360dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:background="@color/dash_surface"
+        android:clickable="true"
+        android:focusable="true">
+
+        <LinearLayout
+            android:id="@+id/settings_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/btn_settings_back"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="-12dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/settings_back"
+                    android:src="@drawable/ic_arrow_back"
+                    android:tint="@color/dash_text_dim"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/settings_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/settings"
+                    android:textColor="@color/dash_text"
+                    android:textSize="24sp" />
+
+                <ImageButton
+                    android:id="@+id/btn_settings_close"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/settings_close"
+                    android:src="@drawable/ic_close"
+                    android:tint="@color/dash_text_dim" />
+            </LinearLayout>
+
+            <include layout="@layout/settings_page_menu" />
+            <include layout="@layout/settings_page_permissions" />
+            <include layout="@layout/settings_page_openwebui" />
+            <include layout="@layout/settings_page_webdav" />
+        </LinearLayout>
+    </ScrollView>
+
+</androidx.drawerlayout.widget.DrawerLayout>

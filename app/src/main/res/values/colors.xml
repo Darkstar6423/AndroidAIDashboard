@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <color name="dash_background">#FF0B0F14</color>
+    <color name="dash_text">#FFE6EDF3</color>
+    <color name="dash_text_dim">#FF8B949E</color>
+    <color name="dash_surface">#FF161B22</color>
+    <color name="dash_error">#FFF85149</color>
+    <color name="chat_user_bubble">#FF1F3A5F</color>
+    <color name="cal_grid_line">#22FFFFFF</color>
+    <color name="cal_today_fill">#1A58A6FF</color>
+    <color name="cal_today_line">#FF58A6FF</color>
+</resources>

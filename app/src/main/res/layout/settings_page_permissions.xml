@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings › Permissions: each check, with the button that fixes it when needed. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_page_permissions"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/voice_status"
+        style="@style/SettingsStatus"
+        android:text="@string/voice_status_off" />
+
+    <TextView android:id="@+id/mic_status" style="@style/SettingsStatus" />
+    <Button android:id="@+id/btn_mic" style="@style/SettingsButton" android:text="@string/grant_mic" />
+
+    <TextView android:id="@+id/home_status" style="@style/SettingsStatus" />
+    <Button android:id="@+id/btn_home" style="@style/SettingsButton" android:text="@string/set_home" />
+
+    <TextView android:id="@+id/battery_status" style="@style/SettingsStatus" />
+    <Button android:id="@+id/btn_battery" style="@style/SettingsButton" android:text="@string/battery_fix" />
+
+    <TextView android:id="@+id/sleep_status" style="@style/SettingsStatus" />
+    <Button android:id="@+id/btn_sleep" style="@style/SettingsButton" android:text="@string/sleep_fix" />
+
+    <TextView android:id="@+id/lock_status" style="@style/SettingsStatus" />
+    <Button android:id="@+id/btn_lock" style="@style/SettingsButton" android:text="@string/lock_fix" />
+
+    <TextView android:id="@+id/pin_status" style="@style/SettingsStatus" />
+    <Button android:id="@+id/btn_pin" style="@style/SettingsButton" android:text="@string/pin_fix" />
+</LinearLayout>

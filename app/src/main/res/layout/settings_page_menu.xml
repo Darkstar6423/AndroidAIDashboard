@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings drawer, top level: one row per submenu, then quick actions. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_page_menu"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/menu_permissions"
+        style="@style/SettingsMenuRow">
+        <LinearLayout style="@style/SettingsMenuText">
+            <TextView style="@style/SettingsMenuTitle" android:text="@string/menu_permissions" />
+            <TextView android:id="@+id/menu_permissions_summary" style="@style/SettingsMenuSummary" />
+        </LinearLayout>
+        <TextView style="@style/SettingsMenuChevron" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/menu_openwebui"
+        style="@style/SettingsMenuRow">
+        <LinearLayout style="@style/SettingsMenuText">
+            <TextView style="@style/SettingsMenuTitle" android:text="@string/menu_openwebui" />
+            <TextView android:id="@+id/menu_openwebui_summary" style="@style/SettingsMenuSummary" />
+        </LinearLayout>
+        <TextView style="@style/SettingsMenuChevron" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/menu_webdav"
+        style="@style/SettingsMenuRow">
+        <LinearLayout style="@style/SettingsMenuText">
+            <TextView style="@style/SettingsMenuTitle" android:text="@string/menu_webdav" />
+            <TextView android:id="@+id/menu_webdav_summary" style="@style/SettingsMenuSummary" />
+        </LinearLayout>
+        <TextView style="@style/SettingsMenuChevron" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/btn_wake_test"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="32dp"
+        android:text="@string/wake_test" />
+
+    <Button
+        android:id="@+id/btn_apps"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/apps" />
+</LinearLayout>
