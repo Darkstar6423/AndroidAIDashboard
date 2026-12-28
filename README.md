@@ -1,6 +1,6 @@
-# EVE Dashboard
+# Android AI Dashboard
 
-EVE Dashboard is an Android home-screen app (a launcher) that turns a tablet into an always-on, voice-controlled dashboard. It is meant for a dedicated tablet that stays plugged in and runs nothing else. It shows a large clock. You talk to it with a wake word, and it answers questions using your own [Open WebUI](https://openwebui.com/) server and shows your calendar from a WebDAV/CalDAV server such as Nextcloud.
+Android AI Dashboard is an Android home-screen app (a launcher) that turns a tablet into an always-on, voice-controlled dashboard. It is meant for a dedicated tablet that stays plugged in and runs nothing else. It shows a large clock. You talk to it with a wake word, and it answers questions using your own [Open WebUI](https://openwebui.com/) server and shows your calendar from a WebDAV/CalDAV server such as Nextcloud.
 
 ## Features
 
