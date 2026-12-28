@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ripples out from the placeholder circle while the model is answering (ModelPulse).
+     Once there is a model icon, ModelIcon replaces this with that icon's outline. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <stroke android:width="2dp" android:color="@color/cal_today_line" />
+</shape>
