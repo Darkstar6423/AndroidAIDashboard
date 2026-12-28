@@ -15,15 +15,16 @@ Android AI Dashboard is an Android home-screen app (a launcher) that turns a tab
 ### Voice control
 - **It is always listening,** in a microphone foreground service that keeps running in the background. The speech recognizer's beeps are muted.
 - **Wake words** wake the screen. They are set in **Settings › Voice** and default to "Hey Eve", "Hey Evie" and "Hey Evelyn". Anything you say after the wake word is treated as a command or a question. If you say only the wake word, it plays a short tone and listens for your question.
-- **Built-in commands** are defined in a list in `VoiceCommandService`:
+- **Built-in commands** each have their own phrases, which you can change in **Settings › Voice**. The defaults:
 
-  | Command | Example phrases |
+  | Command | Default phrases |
   |---|---|
-  | Sleep | "go to sleep", "sleep", "stop" (closes the chat and calendar, then turns the screen off) |
-  | Wake screen | "wake up", "show dashboard" |
-  | Open app drawer | "open apps", "show apps" |
-  | Tell the time | "what time is it" |
-  | Show calendar | anything that mentions "calendar", such as "show me my calendar" |
+  | Sleep | "sleep", "go to sleep", "stop" (closes the chat and calendar, then turns the screen off) |
+  | Wake screen | "wake up", "show dashboard", "dashboard" |
+  | Launch an app | "launch" and the app's name, such as "Hey Eve, launch YouTube" (needs the wake word; unpins the dashboard, which asks to be pinned again when you return) |
+  | Open app drawer | "open apps", "show apps", "app drawer" |
+  | Tell the time | "what time is it", "what's the time", "tell me the time" |
+  | Show calendar | "show me my calendar" |
 
 - **Recognition is tuned for accuracy:** it uses online recognition, longer end-of-speech silences, and checks several alternative transcriptions.
 
@@ -44,7 +45,7 @@ Android AI Dashboard is an Android home-screen app (a launcher) that turns a tab
 ### Settings
 The side drawer has four pages:
 - **Permissions** shows the status of each permission and setup step, with a button for each: microphone, default home app, battery optimisation, sleep (device admin), screen lock, and pinning.
-- **Voice:** the wake phrases, one per line, with a button to restore the defaults.
+- **Voice:** the wake phrases and the phrases for each command, one per line, with a button to restore the defaults.
 - **Open WebUI:** server address, API key, model (name or id), and how many seconds conversation mode lasts, with a connection test.
 - **WebDAV:** server address, username and password, with a connection test.
 

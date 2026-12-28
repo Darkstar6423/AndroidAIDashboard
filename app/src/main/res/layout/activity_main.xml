@@ -15,13 +15,15 @@
     <FrameLayout
         android:id="@+id/content"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:clipChildren="false">
 
         <!-- Clock with the status icon underneath, centered on screen -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
+            android:clipChildren="false"
             android:gravity="center_horizontal"
             android:orientation="vertical">
 
@@ -34,14 +36,35 @@
                 android:textColor="@color/dash_text"
                 android:textSize="120sp" />
 
-            <!-- Placeholder status icon: a plain white circle for now -->
-            <ImageView
-                android:id="@+id/status_icon"
+            <!-- The model's icon (ModelIcon), a plain white circle until there is one. The rings
+                 behind it ripple past these bounds while it is answering (ModelPulse). -->
+            <FrameLayout
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:layout_marginTop="16dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/circle_white" />
+                android:clipChildren="false">
+
+                <View
+                    android:id="@+id/model_ring_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:alpha="0"
+                    android:background="@drawable/model_ring" />
+
+                <View
+                    android:id="@+id/model_ring_2"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:alpha="0"
+                    android:background="@drawable/model_ring" />
+
+                <ImageView
+                    android:id="@+id/status_icon"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/circle_white" />
+            </FrameLayout>
         </LinearLayout>
 
         <!-- Voice chat with Open WebUI, over the clock -->
@@ -49,6 +72,37 @@
 
         <!-- Month calendar from WebDAV/CalDAV, over the chat -->
         <include layout="@layout/calendar_window" />
+
+        <!-- Shown while a question is being answered; sits in the strip above the panels -->
+        <LinearLayout
+            android:id="@+id/waiting_indicator"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/waiting_pill_bg"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="20dp"
+            android:visibility="gone">
+
+            <ProgressBar
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginEnd="12dp"
+                android:importantForAccessibility="no"
+                android:indeterminate="true"
+                android:indeterminateTint="@color/cal_today_line" />
+
+            <Chronometer
+                android:id="@+id/waiting_timer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format="@string/chat_waiting"
+                android:textColor="@color/dash_text"
+                android:textSize="16sp" />
+        </LinearLayout>
 
         <ImageButton
             android:id="@+id/btn_settings"

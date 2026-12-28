@@ -1,5 +1,7 @@
 package com.george.evedashboardandroid;
 
+import android.os.SystemClock;
+
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
@@ -46,6 +48,7 @@ public final class ChatSession {
     private final List<Message> messages = new ArrayList<>();
     private boolean visible;
     private boolean waiting;
+    private long waitingSince;
     @Nullable private Listener listener;
 
     private ChatSession() {}
@@ -62,6 +65,16 @@ public final class ChatSession {
         return visible;
     }
 
+    /** A question was sent and Open WebUI hasn't answered yet, whether or not the window is open. */
+    public boolean isWaiting() {
+        return waiting;
+    }
+
+    /** When the question being answered was sent (elapsedRealtime). */
+    public long waitingSince() {
+        return waitingSince;
+    }
+
     /** While the window is open or an answer is on its way, the screen must not sleep. */
     public boolean keepsScreenOn() {
         return visible || waiting;
@@ -72,6 +85,7 @@ public final class ChatSession {
         messages.add(new Message(Role.USER, question));
         messages.add(new Message(Role.ASSISTANT, null));
         waiting = true;
+        waitingSince = SystemClock.elapsedRealtime();
         changed();
     }
 
@@ -94,11 +108,18 @@ public final class ChatSession {
         changed();
     }
 
-    /** Closes the window and forgets the messages. */
+    /** Closes the window and forgets the messages. A question already sent is still answered. */
     public void close() {
         messages.clear();
         visible = false;
+        changed();
+    }
+
+    /** The question was abandoned: no answer or error will follow. */
+    public void cancelWaiting() {
+        if (!waiting) return;
         waiting = false;
+        messages.removeIf(Message::isPending);
         changed();
     }
 

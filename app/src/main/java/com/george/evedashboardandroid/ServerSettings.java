@@ -29,11 +29,28 @@ public final class ServerSettings {
     private static final String OPENWEBUI_CHAT_ID = "openwebui_chat_id";
     private static final String OPENWEBUI_CHAT_FOR = "openwebui_chat_for";
 
-    /** Wake phrases, one per line. */
-    private static final String WAKE_WORDS = "wake_words";
-    /** Used until the wake phrases are changed in Settings › Voice (and if they are all removed). */
-    public static final List<String> DEFAULT_WAKE_WORDS =
-            Collections.unmodifiableList(Arrays.asList("Hey Eve", "Hey Evie", "Hey Evelyn"));
+    /**
+     * The phrases of the wake word and of each voice command, set in Settings › Voice. Saved one
+     * per line; the defaults are used until they are changed (and if they are all removed).
+     */
+    public enum Phrases {
+        WAKE("wake_words", "Hey Eve", "Hey Evie", "Hey Evelyn"),
+        SLEEP("sleep_phrases", "Sleep", "Go to sleep", "Stop"),
+        /** Followed by an app's name. */
+        LAUNCH("launch_phrases", "Launch"),
+        CALENDAR("calendar_phrases", "Show me my calendar"),
+        DASHBOARD("dashboard_phrases", "Wake up", "Show dashboard", "Dashboard"),
+        APP_DRAWER("app_drawer_phrases", "Open apps", "Show apps", "App drawer"),
+        TIME("time_phrases", "What time is it", "What's the time", "Tell me the time");
+
+        private final String key;
+        public final List<String> defaults;
+
+        Phrases(String key, String... defaults) {
+            this.key = key;
+            this.defaults = Collections.unmodifiableList(Arrays.asList(defaults));
+        }
+    }
 
     /** Conversation mode: how long after an answer follow-ups are taken without the wake word. */
     public static final int DEFAULT_FOLLOW_UP_SECONDS = 15;
@@ -81,21 +98,21 @@ public final class ServerSettings {
                 .apply();
     }
 
-    /** The wake phrases, as typed (duplicates and blank lines dropped); the defaults if none. */
-    public List<String> getWakeWords() {
-        String saved = prefs.getString(WAKE_WORDS, null);
-        if (saved == null) return DEFAULT_WAKE_WORDS;
-        List<String> words = parseWakeWords(saved);
-        return words.isEmpty() ? DEFAULT_WAKE_WORDS : words;
+    /** The phrases, as typed (duplicates and blank lines dropped); the defaults if none. */
+    public List<String> getPhrases(Phrases which) {
+        String saved = prefs.getString(which.key, null);
+        if (saved == null) return which.defaults;
+        List<String> phrases = parsePhrases(saved);
+        return phrases.isEmpty() ? which.defaults : phrases;
     }
 
-    /** Saves wake phrases from text with one per line (commas also separate them). */
-    public void setWakeWords(String text) {
-        prefs.edit().putString(WAKE_WORDS, String.join("\n", parseWakeWords(text))).apply();
+    /** Saves phrases from text with one per line (commas also separate them). */
+    public void setPhrases(Phrases which, String text) {
+        prefs.edit().putString(which.key, String.join("\n", parsePhrases(text))).apply();
     }
 
     /** Splits on new lines and commas, trims, and drops blanks and repeats (ignoring case). */
-    static List<String> parseWakeWords(String text) {
+    static List<String> parsePhrases(String text) {
         List<String> words = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (String part : text.split("[\\n,]")) {

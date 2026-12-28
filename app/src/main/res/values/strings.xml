@@ -15,11 +15,13 @@
     <string name="sleep_yes">Screen sleep: allowed</string>
     <string name="sleep_no">Screen sleep: not allowed (screen stays on)</string>
     <string name="sleep_fix">Allow screen sleep</string>
-    <string name="sleep_admin_explanation">Lets EVE Dashboard turn the screen off when idle or when you say \"sleep\". This is the only admin permission it uses.</string>
+    <string name="sleep_admin_explanation">Lets EVE Dashboard turn the screen off when idle or when you say a sleep phrase. This is the only admin permission it uses.</string>
 
     <string name="chat_title">EVE</string>
     <string name="chat_close">Close chat</string>
     <string name="chat_thinking">Thinking…</string>
+    <!-- %s: time since the question was sent, filled in by the Chronometer -->
+    <string name="chat_waiting">Waiting for Open WebUI… %s</string>
 
     <string name="cal_loading">Loading…</string>
     <string name="cal_more">+%1$d more</string>
@@ -34,11 +36,12 @@
     <string name="voice_status_listening">Voice: listening…</string>
     <string name="voice_status_heard">Voice: heard \"%1$s\" (no command)</string>
     <string name="voice_status_wake_word">Voice: wake word (\"%1$s\")</string>
-    <string name="voice_status_follow_up">Voice: listening for a follow-up… (say \"sleep\" to end)</string>
+    <string name="voice_status_follow_up">Voice: listening for a follow-up… (say \"%1$s\" to end)</string>
     <string name="voice_status_awaiting">Voice: listening for your question…</string>
     <string name="voice_status_thinking">Voice: asking Open WebUI \"%1$s\"…</string>
     <string name="voice_status_answered">Voice: answered \"%1$s\"</string>
     <string name="voice_status_chat_error">Voice: Open WebUI problem (%1$s)</string>
+    <string name="voice_status_launching">Voice: launching \"%1$s\"…</string>
     <string name="voice_status_command">Voice: %1$s (\"%2$s\")</string>
     <string name="voice_status_no_permission">Voice: stopped, microphone permission missing</string>
     <string name="voice_status_unavailable">Voice: no speech recognizer on this device</string>
@@ -74,7 +77,17 @@
     <string name="voice_wake_words">Wake phrases (one per line)</string>
     <string name="voice_wake_help">Saying any of these wakes the screen, and what you say after it is taken as a command or a question. Capitals and punctuation don\'t matter. Add the spellings the recogniser tends to hear (check the voice status line under Permissions).</string>
     <string name="voice_defaults">Defaults</string>
-    <string name="voice_wake_empty">Enter at least one wake phrase</string>
+    <string name="voice_sleep_phrases">Sleep phrases (one per line)</string>
+    <string name="voice_sleep_help">Saying any of these closes the chat and calendar and turns the screen off, with or without a wake phrase. They also count in the middle of a sentence, so avoid words you might use in a question.</string>
+    <string name="voice_launch_phrases">Launch phrases (one per line)</string>
+    <string name="voice_launch_help">Say a wake phrase, one of these and an app\'s name, such as \"launch YouTube\". You can add words like \"Open\" or \"Start\", but then questions starting with them look for an app too.</string>
+    <string name="voice_commands_help">These also work without a wake phrase, anywhere in a sentence.</string>
+    <string name="voice_calendar_phrases">Show calendar (one per line)</string>
+    <string name="voice_dashboard_phrases">Wake screen (one per line)</string>
+    <string name="voice_app_drawer_phrases">Open app drawer (one per line)</string>
+    <string name="voice_time_phrases">Tell the time (one per line)</string>
+    <string name="voice_phrases_empty">Enter at least one phrase</string>
+    <string name="voice_not_saved">Not saved: every box needs at least one phrase</string>
     <string name="permissions_all_good">All set</string>
     <plurals name="permissions_need_attention">
         <item quantity="one">%d item needs attention</item>

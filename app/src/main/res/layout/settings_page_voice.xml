@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings › Voice: the wake phrases. -->
+<!-- Settings › Voice: the wake phrases and each command's phrases. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/settings_page_voice"
     android:layout_width="match_parent"
@@ -14,12 +14,93 @@
         style="@style/SettingsField"
         android:hint="@string/voice_wake_words">
         <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/voice_wake_words"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="top|start"
             android:inputType="textMultiLine|textCapSentences"
             android:minLines="3" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <TextView
+        style="@style/SettingsHelp"
+        android:layout_marginTop="16dp"
+        android:text="@string/voice_sleep_help" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/voice_sleep_layout"
+        style="@style/SettingsField"
+        android:hint="@string/voice_sleep_phrases">
+        <com.google.android.material.textfield.TextInputEditText
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top|start"
+            android:inputType="textMultiLine|textCapSentences"
+            android:minLines="3" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <TextView
+        style="@style/SettingsHelp"
+        android:layout_marginTop="16dp"
+        android:text="@string/voice_launch_help" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/voice_launch_layout"
+        style="@style/SettingsField"
+        android:hint="@string/voice_launch_phrases">
+        <com.google.android.material.textfield.TextInputEditText
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top|start"
+            android:inputType="textMultiLine|textCapSentences" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <TextView
+        style="@style/SettingsHelp"
+        android:layout_marginTop="16dp"
+        android:text="@string/voice_commands_help" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/voice_calendar_layout"
+        style="@style/SettingsField"
+        android:hint="@string/voice_calendar_phrases">
+        <com.google.android.material.textfield.TextInputEditText
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top|start"
+            android:inputType="textMultiLine|textCapSentences" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/voice_dashboard_layout"
+        style="@style/SettingsField"
+        android:hint="@string/voice_dashboard_phrases">
+        <com.google.android.material.textfield.TextInputEditText
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top|start"
+            android:inputType="textMultiLine|textCapSentences" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/voice_app_drawer_layout"
+        style="@style/SettingsField"
+        android:hint="@string/voice_app_drawer_phrases">
+        <com.google.android.material.textfield.TextInputEditText
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top|start"
+            android:inputType="textMultiLine|textCapSentences" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/voice_time_layout"
+        style="@style/SettingsField"
+        android:hint="@string/voice_time_phrases">
+        <com.google.android.material.textfield.TextInputEditText
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top|start"
+            android:inputType="textMultiLine|textCapSentences" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <LinearLayout style="@style/SettingsActions">

@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.Chronometer;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -16,7 +17,8 @@ import io.noties.markwon.ext.tables.TablePlugin;
 
 /**
  * The chat panel on the dashboard (layout/chat_window.xml): shows {@link ChatSession}'s messages,
- * answers rendered as markdown, newest at the bottom.
+ * answers rendered as markdown, newest at the bottom. Also runs the "Waiting for Open WebUI"
+ * indicator at the top of the dashboard, which shows even while the panel is closed.
  */
 public final class ChatWindow {
 
@@ -24,6 +26,9 @@ public final class ChatWindow {
     private final View panel;
     private final ScrollView scroll;
     private final LinearLayout list;
+    private final View waitingIndicator;
+    private final Chronometer waitingTimer;
+    private final ModelPulse modelPulse;
     private final Markwon markwon;
     private final int gap;
 
@@ -33,6 +38,9 @@ public final class ChatWindow {
         scroll = activity.findViewById(R.id.chat_scroll);
         list = activity.findViewById(R.id.chat_messages);
         activity.findViewById(R.id.btn_chat_close).setOnClickListener(v -> onClose.run());
+        waitingIndicator = activity.findViewById(R.id.waiting_indicator);
+        waitingTimer = activity.findViewById(R.id.waiting_timer);
+        modelPulse = new ModelPulse(activity);
         markwon = Markwon.builder(activity)
                 .usePlugin(TablePlugin.create(activity))
                 .usePlugin(StrikethroughPlugin.create())
@@ -43,6 +51,7 @@ public final class ChatWindow {
     /** Redraws from {@link ChatSession}. Cheap enough: a voice chat is a handful of messages. */
     public void render() {
         ChatSession chat = ChatSession.get();
+        renderWaiting(chat);
         panel.setVisibility(chat.isVisible() ? View.VISIBLE : View.GONE);
         if (!chat.isVisible()) {
             list.removeAllViews();
@@ -51,6 +60,23 @@ public final class ChatWindow {
         list.removeAllViews();
         for (ChatSession.Message m : chat.messages()) list.addView(viewFor(m));
         scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+    }
+
+    /** The dashboard is no longer on screen: stop animating until the next {@link #render()}. */
+    public void pause() {
+        modelPulse.setRunning(false);
+    }
+
+    private void renderWaiting(ChatSession chat) {
+        modelPulse.setRunning(chat.isWaiting());
+        if (chat.isWaiting()) {
+            waitingTimer.setBase(chat.waitingSince());
+            waitingTimer.start();
+            waitingIndicator.setVisibility(View.VISIBLE);
+        } else {
+            waitingTimer.stop();
+            waitingIndicator.setVisibility(View.GONE);
+        }
     }
 
     private View viewFor(ChatSession.Message m) {

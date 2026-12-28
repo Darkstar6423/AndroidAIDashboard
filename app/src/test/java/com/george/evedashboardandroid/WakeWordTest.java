@@ -11,19 +11,68 @@ import java.util.List;
 /** The question sent to Open WebUI keeps the recognizer's wording, minus the wake word. */
 public class WakeWordTest {
 
-    private static final List<String> WAKE = ServerSettings.DEFAULT_WAKE_WORDS;
+    private static final List<String> WAKE = ServerSettings.Phrases.WAKE.defaults;
+    private static final VoiceCommandService.PhraseSource DEFAULTS = which -> which.defaults;
+
+    /** The defaults, except for one command. */
+    private static VoiceCommandService.PhraseSource with(ServerSettings.Phrases changed, String... phrases) {
+        return which -> which == changed ? Arrays.asList(phrases) : which.defaults;
+    }
 
     @Test
     public void wakePhrasesFromSettingsText() {
         // Trimmed, blank lines and repeats (any case) dropped, commas also separate.
         assertEquals(Arrays.asList("Hey Eve", "Computer", "OK Jarvis"),
-                ServerSettings.parseWakeWords(" Hey Eve \n\nComputer\ncomputer, OK   Jarvis,hey eve"));
+                ServerSettings.parsePhrases(" Hey Eve \n\nComputer\ncomputer, OK   Jarvis,hey eve"));
     }
 
     @Test
     public void customWakePhrase() {
         assertEquals("Lights on", VoiceCommandService.questionAfterWakeWord(
                 "Okay computer, lights on", Arrays.asList("okay computer")));
+    }
+
+    @Test
+    public void defaultSleepPhrases() {
+        for (String heard : Arrays.asList("sleep", "please go to sleep", "stop")) {
+            assertEquals("Sleep",
+                    VoiceCommandService.match(heard, DEFAULTS).name);
+        }
+    }
+
+    @Test
+    public void customSleepPhrasesReplaceTheDefaults() {
+        VoiceCommandService.PhraseSource custom = with(ServerSettings.Phrases.SLEEP, "Good night!", "...");
+        assertEquals("Sleep", VoiceCommandService.match("good night eve", custom).name);
+        assertNull(VoiceCommandService.match("stop", custom));
+        assertNull(VoiceCommandService.match("", custom));
+        assertEquals("Tell the time", VoiceCommandService.match("what time is it", custom).name);
+    }
+
+    @Test
+    public void launchNeedsTheWakeWord() {
+        assertEquals(Arrays.asList("YouTube", "Sleep Cycle"), VoiceCommandService.launchNames(
+                Arrays.asList("Hey Eve, launch YouTube", "launch it", "hey evie launch Sleep Cycle"), DEFAULTS, false));
+        // Right after the wake word was said on its own.
+        assertEquals(Arrays.asList("YouTube"),
+                VoiceCommandService.launchNames(Arrays.asList("launch YouTube"), DEFAULTS, true));
+    }
+
+    @Test
+    public void customCommandPhrases() {
+        VoiceCommandService.PhraseSource custom = with(ServerSettings.Phrases.TIME, "What\u2019s the clock say");
+        assertEquals("Tell the time", VoiceCommandService.match("what's the clock say", custom).name);
+        assertNull(VoiceCommandService.match("what time is it", custom));
+        assertEquals("Show calendar", VoiceCommandService.match("show me my calendar", custom).name);
+    }
+
+    @Test
+    public void launchPhraseLeavesOtherCommandsAlone() {
+        VoiceCommandService.PhraseSource custom = with(ServerSettings.Phrases.LAUNCH, "Open");
+        assertEquals(Arrays.asList(), VoiceCommandService.launchNames(
+                Arrays.asList("Hey Eve, open apps"), custom, false));
+        assertEquals(Arrays.asList("YouTube"), VoiceCommandService.launchNames(
+                Arrays.asList("Hey Eve, open YouTube"), custom, false));
     }
 
     @Test

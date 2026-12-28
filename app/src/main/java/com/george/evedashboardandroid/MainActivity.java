@@ -5,6 +5,8 @@ import android.annotation.SuppressLint;
 import android.app.ActivityManager;
 import android.app.KeyguardManager;
 import android.app.role.RoleManager;
+import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -12,6 +14,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.os.PowerManager;
 import android.net.Uri;
 import android.provider.Settings;
@@ -57,6 +60,12 @@ public class MainActivity extends AppCompatActivity {
     private TextView voiceStatus;
     private TextView batteryStatus;
     private Button batteryButton;
+    /** Set by {@link #launchFromVoice}, for the next onResume. Main thread only. */
+    private static ComponentName voiceLaunch;
+    private static long voiceLaunchTime;
+    /** If the dashboard couldn't come to the front by then, don't open the app out of the blue. */
+    private static final long VOICE_LAUNCH_VALID_MS = 10_000L;
+
     private boolean askedForNotifications;
     private TextView lockStatus;
     private Button lockButton;
@@ -177,7 +186,8 @@ public class MainActivity extends AppCompatActivity {
         webDavSummary = findViewById(R.id.menu_webdav_summary);
         // The round icon under the clock: the Open WebUI model's picture.
         ServerSettings serverSettings = new ServerSettings(this);
-        ModelIcon modelIcon = new ModelIcon(this, findViewById(R.id.status_icon), serverSettings);
+        ModelIcon modelIcon = new ModelIcon(this, findViewById(R.id.status_icon), serverSettings,
+                findViewById(R.id.model_ring_1), findViewById(R.id.model_ring_2));
         modelIcon.refresh();
         serverPages = new ServerSettingsPages(this, serverSettings, modelIcon::refresh);
         calendarWindow = new CalendarWindow(this, new CalDavClient(serverSettings));
@@ -231,7 +241,7 @@ public class MainActivity extends AppCompatActivity {
         drawerAdapter = new AppDrawerAdapter(this);
         grid.setAdapter(drawerAdapter);
         grid.setOnItemClickListener((parent, view, position, id) ->
-                launchApp(drawerAdapter.getItem(position)));
+                launchApp(drawerAdapter.getItem(position).component));
 
         // A launcher must not finish on Back; use Back only to close the settings or app drawer.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -268,6 +278,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onStop() {
         VoiceCommandService.setStatusListener(null);
         ChatSession.get().setListener(null);
+        chatWindow.pause();
         CalendarSession.get().setListener(null);
         super.onStop();
     }
@@ -277,6 +288,13 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         refreshStatus();
         boolean showingPrompt = startVoice();
+        ComponentName app = takeVoiceLaunch();
+        if (app != null) {
+            // Only passing through: unpin if needed, and pin when the user comes back.
+            openSystemScreen(() -> launchApp(app));
+            scheduleSleep();
+            return;
+        }
         // Pin once setup is done, and never on top of a permission prompt.
         if (!showingPrompt && !autoPinTried && hasMicPermission() && isDefaultHome() && !isPinned()) {
             autoPinTried = true;
@@ -547,10 +565,28 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void launchApp(AppDrawerAdapter.AppEntry app) {
+    /**
+     * Opens an app for the "launch" voice command: brings the dashboard to the front, which then
+     * opens the app from {@link #onResume}. Not an intent action, because this activity is
+     * exported and other apps must not be able to unpin the dashboard this way.
+     */
+    static void launchFromVoice(Context context, ComponentName app) {
+        voiceLaunch = app;
+        voiceLaunchTime = SystemClock.elapsedRealtime();
+        WakeHelper.wakeNow(context);
+    }
+
+    /** The app waiting to be opened by voice, or null. Forgets it, also if it is out of date. */
+    private static ComponentName takeVoiceLaunch() {
+        ComponentName app = voiceLaunch;
+        voiceLaunch = null;
+        return SystemClock.elapsedRealtime() - voiceLaunchTime < VOICE_LAUNCH_VALID_MS ? app : null;
+    }
+
+    private void launchApp(ComponentName app) {
         Intent intent = new Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER)
-                .setComponent(app.component)
+                .setComponent(app)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
 
         KeyguardManager km = getSystemService(KeyguardManager.class);

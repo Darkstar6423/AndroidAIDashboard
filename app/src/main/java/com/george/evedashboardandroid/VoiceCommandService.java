@@ -50,8 +50,9 @@ import java.util.regex.Pattern;
  * Those streams are unmuted while {@link #speak} talks, and listening pauses during speech so the
  * recognizer does not hear the tablet's own voice.
  *
- * To add a command: add an entry to {@link #COMMANDS} below. That is the only place commands
- * are defined.
+ * To add a command: add an entry to {@link #COMMANDS} below, its phrases to
+ * {@link ServerSettings.Phrases}, and a box for them to the Voice settings page. The one exception is
+ * "launch &lt;app&gt;", which has to pick out the app's name: see {@link #launchNames}.
  */
 public class VoiceCommandService extends Service {
 
@@ -60,7 +61,7 @@ public class VoiceCommandService extends Service {
     // ------------------------------------------------------------------ configuration
 
     /**
-     * Saying one of the wake phrases (Settings › Voice; {@link ServerSettings#DEFAULT_WAKE_WORDS}
+     * Saying one of the wake phrases (Settings › Voice; {@link ServerSettings.Phrases#WAKE}
      * until changed) always wakes the screen. What is said after it is then:
      * - run as a command if it matches one ("hey eve, what time is it"), or
      * - otherwise sent to Open WebUI as a question, and the answer is read aloud.
@@ -112,22 +113,29 @@ public class VoiceCommandService extends Service {
         void run(VoiceCommandService service, String heard);
     }
 
+    /** Where the phrases come from: {@link ServerSettings#getPhrases}, or fixed ones in tests. */
+    interface PhraseSource {
+        List<String> get(ServerSettings.Phrases which);
+    }
+
     /**
      * One voice command: a name (for display/logs), the phrases that trigger it, and its action.
+     * The phrases and their defaults are in {@link ServerSettings.Phrases}; the user can change
+     * them in Settings › Voice.
      * {@code wakeFirst} says whether a wake word before it turns the screen on first; false for
      * commands like "sleep" where that would fight the action.
      */
     public static final class Command {
         public final String name;
-        public final List<String> phrases;
+        public final ServerSettings.Phrases phrases;
         public final boolean wakeFirst;
         public final Action action;
 
-        public Command(String name, List<String> phrases, Action action) {
+        public Command(String name, ServerSettings.Phrases phrases, Action action) {
             this(name, phrases, true, action);
         }
 
-        public Command(String name, List<String> phrases, boolean wakeFirst, Action action) {
+        public Command(String name, ServerSettings.Phrases phrases, boolean wakeFirst, Action action) {
             this.name = name;
             this.phrases = phrases;
             this.wakeFirst = wakeFirst;
@@ -142,25 +150,24 @@ public class VoiceCommandService extends Service {
     public static final List<Command> COMMANDS = Collections.unmodifiableList(Arrays.asList(
 
             new Command("Sleep",
-                    Arrays.asList("go to sleep", "sleep", "stop"),
+                    ServerSettings.Phrases.SLEEP,
                     false,
                     (s, heard) -> s.goToSleep()),
 
-            // WebDAV/CalDAV: anything about the calendar opens the month grid instead of going
-            // to Open WebUI ("show me my calendar", "open the calendar", ...).
+            // WebDAV/CalDAV: opens the month grid instead of going to Open WebUI.
             new Command("Show calendar",
-                    Arrays.asList("show me my calendar"),
+                    ServerSettings.Phrases.CALENDAR,
                     (s, heard) -> {
                         CalendarSession.get().show();
                         WakeHelper.wakeNow(s);
                     }),
 
             new Command("Wake screen",
-                    Arrays.asList("wake up", "show dashboard", "dashboard"),
+                    ServerSettings.Phrases.DASHBOARD,
                     (s, heard) -> WakeHelper.wakeNow(s)),
 
             new Command("Open app drawer",
-                    Arrays.asList("open apps", "show apps", "app drawer"),
+                    ServerSettings.Phrases.APP_DRAWER,
                     (s, heard) -> {
                         WakeHelper.wakeNow(s);
                         s.startActivity(new Intent(s, MainActivity.class)
@@ -169,7 +176,7 @@ public class VoiceCommandService extends Service {
                     }),
 
             new Command("Tell the time",
-                    Arrays.asList("what time is it", "what's the time", "tell me the time"),
+                    ServerSettings.Phrases.TIME,
                     (s, heard) -> s.speak("It is "
                             + DateFormat.getTimeFormat(s).format(new Date())))
     ));
@@ -302,6 +309,7 @@ public class VoiceCommandService extends Service {
         sleepHandler.removeCallbacksAndMessages(null);
         setBeepsMuted(false);
         if (chat != null) chat.cancel();
+        ChatSession.get().cancelWaiting();
         if (recognizer != null) {
             recognizer.destroy();
             recognizer = null;
@@ -395,7 +403,8 @@ public class VoiceCommandService extends Service {
             } else if (inConversation()) {
                 if (cueFollowUp) playCue();
                 cueFollowUp = false;
-                postStatus(getString(R.string.voice_status_follow_up));
+                postStatus(getString(R.string.voice_status_follow_up,
+                        serverSettings.getPhrases(ServerSettings.Phrases.SLEEP).get(0)));
             }
         }
         @Override public void onBeginningOfSpeech() {}
@@ -411,7 +420,16 @@ public class VoiceCommandService extends Service {
     /** The recognizer gives several guesses, best first. Run the first command any guess matches. */
     private void handleCandidates(List<String> candidates) {
         if (candidates.isEmpty()) return;
-        List<String> wakeWords = serverSettings.getWakeWords(); // read each time: changes apply at once
+        // Read each time: changes in settings apply at once.
+        PhraseSource settings = serverSettings::getPhrases;
+        List<String> wakeWords = settings.get(ServerSettings.Phrases.WAKE);
+
+        // "Launch <app>" goes first: the app's name may contain another command ("Sleep Cycle").
+        List<String> launchNames = launchNames(candidates, settings, awaitingQuestion || inConversation());
+        if (!launchNames.isEmpty()) {
+            launchApp(launchNames);
+            return;
+        }
 
         // 0. Expecting a question (after the wake word alone, or a follow-up in conversation
         //    mode): this sentence is the request. A wake word in it is ignored.
@@ -429,7 +447,7 @@ public class VoiceCommandService extends Service {
                 awaitingQuestion = true; // only the wake word again: keep waiting
                 return;
             }
-            Command command = match(normalize(request));
+            Command command = match(normalize(request), settings);
             if (command != null) run(command, heard);
             else ask(request);
             return;
@@ -441,7 +459,7 @@ public class VoiceCommandService extends Service {
             if (after == null) continue;
 
             Log.i(TAG, "Wake word in \"" + candidate + "\"");
-            Command command = after.isEmpty() ? null : match(after);
+            Command command = after.isEmpty() ? null : match(after, settings);
             if (command == null || command.wakeFirst) WakeHelper.wakeNow(this);
             if (command != null) {
                 run(command, candidate);
@@ -459,7 +477,7 @@ public class VoiceCommandService extends Service {
         // 2. No wake word: run a command on its own, unless a wake word is required.
         if (!REQUIRE_WAKE_WORD) {
             for (String candidate : candidates) {
-                Command command = match(normalize(candidate));
+                Command command = match(normalize(candidate), settings);
                 if (command != null) {
                     run(command, candidate);
                     return;
@@ -470,6 +488,54 @@ public class VoiceCommandService extends Service {
         if (!candidates.isEmpty()) {
             postStatus(getString(R.string.voice_status_heard, candidates.get(0)));
         }
+    }
+
+    /**
+     * The app names in guesses that say "launch ..." right after a wake word, or on their own if
+     * {@code expecting} (the wake word was just said, or this is a follow-up). Without a wake
+     * word it is ignored, so talk in the room doesn't open apps. A sentence that is exactly
+     * another command's phrase is left to that command, so "open" can be a launch phrase
+     * without breaking "open apps".
+     */
+    static List<String> launchNames(List<String> candidates, PhraseSource settings, boolean expecting) {
+        List<String> names = new ArrayList<>();
+        for (String candidate : candidates) {
+            String request = questionAfterWakeWord(candidate, settings.get(ServerSettings.Phrases.WAKE));
+            if (request == null && expecting) request = candidate;
+            if (request == null || isCommandPhrase(request, settings)) continue;
+            String name = AppMatcher.nameIn(request, settings.get(ServerSettings.Phrases.LAUNCH));
+            if (name != null) names.add(name);
+        }
+        return names;
+    }
+
+    private static boolean isCommandPhrase(String request, PhraseSource settings) {
+        String r = normalize(request);
+        for (Command command : COMMANDS) {
+            for (String phrase : settings.get(command.phrases)) {
+                if (r.equals(normalize(phrase))) return true;
+            }
+        }
+        return false;
+    }
+
+    /** The "launch" command: opens the app through the dashboard, which handles pinning and the lock screen. */
+    private void launchApp(List<String> names) {
+        Log.i(TAG, "Launch " + names);
+        // What the app plays or people say while using it isn't a follow-up question.
+        awaitingQuestion = false;
+        cueFollowUp = false;
+        followUpUntil = 0;
+        postStatus(getString(R.string.voice_status_launching, names.get(0)));
+        // Listing the apps can be slow, so not on the main thread.
+        new Thread(() -> {
+            AppDrawerAdapter.AppEntry app = AppMatcher.find(AppDrawerAdapter.loadApps(this), names);
+            sleepHandler.post(() -> {
+                if (!running) return;
+                if (app != null) MainActivity.launchFromVoice(this, app.component);
+                else speak("I couldn't find an app called " + names.get(0) + ".");
+            });
+        }, "launch-app").start();
     }
 
     /** Sends a question to Open WebUI; listening pauses until the answer has been read out. */
@@ -511,6 +577,7 @@ public class VoiceCommandService extends Service {
         ChatSession.get().close();
         CalendarSession.get().close();
         if (chat != null) chat.reset();
+        ChatSession.get().cancelWaiting();
         // A moment for the dashboard to redraw without the chat before the screen goes off.
         sleepHandler.postDelayed(() -> {
             if (!SleepHelper.sleepNow(this)) {
@@ -531,11 +598,12 @@ public class VoiceCommandService extends Service {
     }
 
     @Nullable
-    private static Command match(String text) {
+    static Command match(String text, PhraseSource settings) {
         String padded = " " + text + " ";
         for (Command command : COMMANDS) {
-            for (String phrase : command.phrases) {
-                if (padded.contains(" " + normalize(phrase) + " ")) return command;
+            for (String phrase : settings.get(command.phrases)) {
+                String p = normalize(phrase);
+                if (!p.isEmpty() && padded.contains(" " + p + " ")) return command;
             }
         }
         return null;
@@ -596,6 +664,7 @@ public class VoiceCommandService extends Service {
     /** Lower case, apostrophes kept ("what's"), other punctuation turned into spaces. */
     private static String normalize(String s) {
         return s.toLowerCase(Locale.ROOT)
+                .replace('\u2019', '\'') // curly apostrophe, as some keyboards type it
                 .replaceAll("[^a-z0-9' ]", " ")
                 .replaceAll("\\s+", " ")
                 .trim();

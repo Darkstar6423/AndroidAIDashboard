@@ -11,6 +11,10 @@ import androidx.core.content.ContextCompat;
 
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
 /**
  * Binds the "Voice", "Open WebUI" and "WebDAV" pages of the settings drawer: loads the saved values into
  * the fields, and handles the Save and Test connection buttons.
@@ -27,8 +31,9 @@ public final class ServerSettingsPages {
     private final EditText davUrl, davUser, davPass;
     private final TextView davResult;
 
-    private final EditText wakeWords;
-    private final TextInputLayout wakeWordsLayout;
+    /** The phrase boxes on the Voice page. */
+    private final Map<ServerSettings.Phrases, TextInputLayout> phraseFields =
+            new EnumMap<>(ServerSettings.Phrases.class);
     private final TextView voiceResult;
 
     /** {@code onOpenWebUiSaved} runs after the Open WebUI settings are saved. */
@@ -52,23 +57,35 @@ public final class ServerSettingsPages {
         Button davSave = activity.findViewById(R.id.dav_save);
         Button davTest = activity.findViewById(R.id.dav_test);
 
-        wakeWords = activity.findViewById(R.id.voice_wake_words);
-        wakeWordsLayout = activity.findViewById(R.id.voice_wake_layout);
+        phraseFields.put(ServerSettings.Phrases.WAKE, activity.findViewById(R.id.voice_wake_layout));
+        phraseFields.put(ServerSettings.Phrases.SLEEP, activity.findViewById(R.id.voice_sleep_layout));
+        phraseFields.put(ServerSettings.Phrases.LAUNCH, activity.findViewById(R.id.voice_launch_layout));
+        phraseFields.put(ServerSettings.Phrases.CALENDAR, activity.findViewById(R.id.voice_calendar_layout));
+        phraseFields.put(ServerSettings.Phrases.DASHBOARD, activity.findViewById(R.id.voice_dashboard_layout));
+        phraseFields.put(ServerSettings.Phrases.APP_DRAWER, activity.findViewById(R.id.voice_app_drawer_layout));
+        phraseFields.put(ServerSettings.Phrases.TIME, activity.findViewById(R.id.voice_time_layout));
         voiceResult = activity.findViewById(R.id.voice_result);
         activity.findViewById(R.id.voice_save).setOnClickListener(v -> {
-            if (ServerSettings.parseWakeWords(text(wakeWords)).isEmpty()) {
-                wakeWordsLayout.setError(activity.getString(R.string.voice_wake_empty));
+            boolean ok = true;
+            for (TextInputLayout field : phraseFields.values()) {
+                boolean empty = ServerSettings.parsePhrases(text(field.getEditText())).isEmpty();
+                field.setError(empty ? activity.getString(R.string.voice_phrases_empty) : null);
+                ok &= !empty;
+            }
+            if (!ok) {
+                // The empty box may be scrolled out of sight, so say it next to the button too.
+                show(voiceResult, false, activity.getString(R.string.voice_not_saved));
                 return;
             }
-            wakeWordsLayout.setError(null);
-            settings.setWakeWords(text(wakeWords));
-            wakeWords.setText(String.join("\n", settings.getWakeWords())); // tidied up
+            phraseFields.forEach((which, field) -> {
+                settings.setPhrases(which, text(field.getEditText()));
+                showPhrases(field, settings.getPhrases(which)); // tidied up
+            });
             show(voiceResult, true, activity.getString(R.string.server_saved));
             hideKeyboard(v);
         });
         activity.findViewById(R.id.voice_defaults).setOnClickListener(v -> {
-            wakeWordsLayout.setError(null);
-            wakeWords.setText(String.join("\n", ServerSettings.DEFAULT_WAKE_WORDS));
+            phraseFields.forEach((which, field) -> showPhrases(field, which.defaults));
             voiceResult.setVisibility(View.GONE);
         });
 
@@ -136,13 +153,18 @@ public final class ServerSettingsPages {
         davPass.setText(settings.getWebDavPassword());
         davResult.setVisibility(View.GONE);
 
-        wakeWords.setText(String.join("\n", settings.getWakeWords()));
-        wakeWordsLayout.setError(null);
+        phraseFields.forEach((which, field) -> showPhrases(field, settings.getPhrases(which)));
         voiceResult.setVisibility(View.GONE);
     }
 
     public String voiceSummary() {
-        return String.join(", ", settings.getWakeWords());
+        return String.join(", ", settings.getPhrases(ServerSettings.Phrases.WAKE));
+    }
+
+    private static void showPhrases(TextInputLayout field, List<String> phrases) {
+        field.setError(null);
+        EditText box = field.getEditText();
+        if (box != null) box.setText(String.join("\n", phrases));
     }
 
     /** One-line summaries for the settings menu. */
@@ -168,6 +190,6 @@ public final class ServerSettingsPages {
     }
 
     private static String text(EditText e) {
-        return e.getText() != null ? e.getText().toString() : "";
+        return e != null && e.getText() != null ? e.getText().toString() : "";
     }
 }
