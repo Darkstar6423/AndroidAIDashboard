@@ -128,7 +128,7 @@ public final class ModelIcon {
 
         // The silhouette in the ring's color. The steep alpha curve around 50% leaves out soft
         // shadows but keeps the edge smooth.
-        int color = ContextCompat.getColor(context, R.color.cal_today_line);
+        int color = ContextCompat.getColor(context, R.color.dash_accent);
         Paint paint = new Paint();
         paint.setColorFilter(new ColorMatrixColorFilter(new float[] {
                 0, 0, 0, 0, Color.red(color),

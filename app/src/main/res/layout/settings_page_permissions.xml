@@ -21,6 +21,12 @@
     <TextView android:id="@+id/battery_status" style="@style/SettingsStatus" />
     <Button android:id="@+id/btn_battery" style="@style/SettingsButton" android:text="@string/battery_fix" />
 
+    <TextView android:id="@+id/calls_status" style="@style/SettingsStatus" />
+    <Button android:id="@+id/btn_calls" style="@style/SettingsButton" android:text="@string/calls_fix" />
+
+    <TextView android:id="@+id/caller_status" style="@style/SettingsStatus" />
+    <Button android:id="@+id/btn_caller" style="@style/SettingsButton" android:text="@string/caller_fix" />
+
     <TextView android:id="@+id/sleep_status" style="@style/SettingsStatus" />
     <Button android:id="@+id/btn_sleep" style="@style/SettingsButton" android:text="@string/sleep_fix" />
 

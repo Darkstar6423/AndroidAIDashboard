@@ -11,7 +11,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Stored connection details for the Open WebUI and WebDAV servers.
+ * Stored connection details for the Open WebUI server, and the voice settings.
  *
  * Kept in the private "servers" preferences file, which is excluded from backups (see
  * res/xml/backup_rules.xml and data_extraction_rules.xml). It is not encrypted: anyone with root
@@ -38,6 +38,10 @@ public final class ServerSettings {
         SLEEP("sleep_phrases", "Sleep", "Go to sleep", "Stop"),
         /** Followed by an app's name. */
         LAUNCH("launch_phrases", "Launch"),
+        /** Followed by a contact's name. */
+        VIDEO_CALL("video_call_phrases", "Video call"),
+        /** Followed by a contact's name. */
+        VOICE_CALL("voice_call_phrases", "Voice call"),
         CALENDAR("calendar_phrases", "Show me my calendar"),
         DASHBOARD("dashboard_phrases", "Wake up", "Show dashboard", "Dashboard"),
         APP_DRAWER("app_drawer_phrases", "Open apps", "Show apps", "App drawer"),
@@ -56,14 +60,16 @@ public final class ServerSettings {
     public static final int DEFAULT_FOLLOW_UP_SECONDS = 15;
     public static final int MAX_FOLLOW_UP_SECONDS = 300;
 
-    private static final String WEBDAV_URL = "webdav_url";
-    private static final String WEBDAV_USERNAME = "webdav_username";
-    private static final String WEBDAV_PASSWORD = "webdav_password";
+    /** Left over from the removed calendar, including a password: deleted when found. */
+    private static final String[] OLD_KEYS = {"webdav_url", "webdav_username", "webdav_password"};
 
     private final SharedPreferences prefs;
 
     public ServerSettings(Context context) {
         prefs = context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        for (String key : OLD_KEYS) {
+            if (prefs.contains(key)) prefs.edit().remove(key).apply();
+        }
     }
 
     // ------------------------------------------------------------------ Open WebUI
@@ -133,25 +139,6 @@ public final class ServerSettings {
 
     public boolean isOpenWebUiConfigured() {
         return !getOpenWebUiUrl().isEmpty() && !getOpenWebUiApiKey().isEmpty();
-    }
-
-    // ------------------------------------------------------------------ WebDAV
-
-    /** Folder address, e.g. https://cloud.example.com/remote.php/dav/files/me/EVE (no trailing slash). */
-    public String getWebDavUrl() { return prefs.getString(WEBDAV_URL, ""); }
-    public String getWebDavUsername() { return prefs.getString(WEBDAV_USERNAME, ""); }
-    public String getWebDavPassword() { return prefs.getString(WEBDAV_PASSWORD, ""); }
-
-    public void setWebDav(String url, String username, String password) {
-        prefs.edit()
-                .putString(WEBDAV_URL, cleanUrl(url))
-                .putString(WEBDAV_USERNAME, username.trim())
-                .putString(WEBDAV_PASSWORD, password)
-                .apply();
-    }
-
-    public boolean isWebDavConfigured() {
-        return !getWebDavUrl().isEmpty();
     }
 
     // ------------------------------------------------------------------ helpers

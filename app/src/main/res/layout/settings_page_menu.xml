@@ -36,16 +36,6 @@
         <TextView style="@style/SettingsMenuChevron" />
     </LinearLayout>
 
-    <LinearLayout
-        android:id="@+id/menu_webdav"
-        style="@style/SettingsMenuRow">
-        <LinearLayout style="@style/SettingsMenuText">
-            <TextView style="@style/SettingsMenuTitle" android:text="@string/menu_webdav" />
-            <TextView android:id="@+id/menu_webdav_summary" style="@style/SettingsMenuSummary" />
-        </LinearLayout>
-        <TextView style="@style/SettingsMenuChevron" />
-    </LinearLayout>
-
     <Button
         android:id="@+id/btn_wake_test"
         style="@style/Widget.Material3.Button.OutlinedButton"

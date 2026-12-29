@@ -12,10 +12,24 @@
     <string name="wake_test">Test wake (lock phone, wait 10 s)</string>
     <string name="wake_test_toast">Lock the screen now; it will wake in 10 seconds</string>
 
+    <string name="calls_yes">WhatsApp calls: allowed</string>
+    <string name="calls_no">WhatsApp calls: not allowed (needs contacts and phone)</string>
+    <string name="calls_fix">Allow WhatsApp calls</string>
+    <string name="caller_yes">Press WhatsApp\'s call button: on</string>
+    <string name="caller_no">Press WhatsApp\'s call button: off (turn on \"EVE WhatsApp calls\" under installed apps)</string>
+    <string name="caller_fix">Open accessibility settings</string>
+    <string name="caller_label">EVE WhatsApp calls</string>
+    <string name="caller_summary">Presses the call button in WhatsApp for voice commands</string>
+    <string name="caller_description">When you ask EVE for a video or voice call, this opens the person\'s WhatsApp chat and presses the call button for you. It only looks at WhatsApp, only in the seconds after you ask, and doesn\'t store or send what is on screen.</string>
+
     <string name="sleep_yes">Screen sleep: allowed</string>
     <string name="sleep_no">Screen sleep: not allowed (screen stays on)</string>
     <string name="sleep_fix">Allow screen sleep</string>
     <string name="sleep_admin_explanation">Lets EVE Dashboard turn the screen off when idle or when you say a sleep phrase. This is the only admin permission it uses.</string>
+
+    <string name="battery_level">%1$d%%</string>
+    <string name="battery_level_description">Battery %1$d%%</string>
+    <string name="battery_level_plugged_in">Battery %1$d%%, plugged in</string>
 
     <string name="chat_title">EVE</string>
     <string name="chat_close">Close chat</string>
@@ -23,11 +37,6 @@
     <!-- %s: time since the question was sent, filled in by the Chronometer -->
     <string name="chat_waiting">Waiting for Open WebUI… %s</string>
 
-    <string name="cal_loading">Loading…</string>
-    <string name="cal_more">+%1$d more</string>
-    <string name="cal_prev">Previous month</string>
-    <string name="cal_next">Next month</string>
-    <string name="cal_close">Close calendar</string>
 
     <string name="apps">Apps</string>
     <string name="launch_failed">Could not open that app</string>
@@ -42,6 +51,8 @@
     <string name="voice_status_answered">Voice: answered \"%1$s\"</string>
     <string name="voice_status_chat_error">Voice: Open WebUI problem (%1$s)</string>
     <string name="voice_status_launching">Voice: launching \"%1$s\"…</string>
+    <string name="voice_status_calling">Voice: calling \"%1$s\"…</string>
+    <string name="voice_status_in_call">Voice: paused during a call</string>
     <string name="voice_status_command">Voice: %1$s (\"%2$s\")</string>
     <string name="voice_status_no_permission">Voice: stopped, microphone permission missing</string>
     <string name="voice_status_unavailable">Voice: no speech recognizer on this device</string>
@@ -72,15 +83,17 @@
     <string name="settings_back">Back to settings</string>
     <string name="menu_permissions">Permissions</string>
     <string name="menu_openwebui">Open WebUI</string>
-    <string name="menu_webdav">WebDAV</string>
     <string name="menu_voice">Voice</string>
     <string name="voice_wake_words">Wake phrases (one per line)</string>
     <string name="voice_wake_help">Saying any of these wakes the screen, and what you say after it is taken as a command or a question. Capitals and punctuation don\'t matter. Add the spellings the recogniser tends to hear (check the voice status line under Permissions).</string>
     <string name="voice_defaults">Defaults</string>
     <string name="voice_sleep_phrases">Sleep phrases (one per line)</string>
-    <string name="voice_sleep_help">Saying any of these closes the chat and calendar and turns the screen off, with or without a wake phrase. They also count in the middle of a sentence, so avoid words you might use in a question.</string>
+    <string name="voice_sleep_help">Saying any of these closes the chat and turns the screen off, with or without a wake phrase. They also count in the middle of a sentence, so avoid words you might use in a question.</string>
     <string name="voice_launch_phrases">Launch phrases (one per line)</string>
     <string name="voice_launch_help">Say a wake phrase, one of these and an app\'s name, such as \"launch YouTube\". You can add words like \"Open\" or \"Start\", but then questions starting with them look for an app too.</string>
+    <string name="voice_call_help">Say a wake phrase, one of these and a contact\'s name, such as \"video call John Smith\", to call them with WhatsApp.</string>
+    <string name="voice_video_call_phrases">Video call phrases (one per line)</string>
+    <string name="voice_voice_call_phrases">Voice call phrases (one per line)</string>
     <string name="voice_commands_help">These also work without a wake phrase, anywhere in a sentence.</string>
     <string name="voice_calendar_phrases">Show calendar (one per line)</string>
     <string name="voice_dashboard_phrases">Wake screen (one per line)</string>
@@ -108,8 +121,4 @@
     <string name="owui_follow_up_help">After an answer, how long EVE takes follow-up questions without the wake word. 0 turns it off.</string>
     <string name="owui_follow_up_invalid">Enter a whole number from 0 to %1$d</string>
 
-    <string name="dav_help">A WebDAV folder, e.g. on Nextcloud: https://your.server/remote.php/dav/files/USERNAME/EVE</string>
-    <string name="dav_url">Folder address</string>
-    <string name="dav_user">Username</string>
-    <string name="dav_pass">Password or app password</string>
 </resources>

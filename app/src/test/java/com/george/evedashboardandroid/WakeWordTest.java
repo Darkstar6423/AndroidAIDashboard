@@ -51,11 +51,11 @@ public class WakeWordTest {
 
     @Test
     public void launchNeedsTheWakeWord() {
-        assertEquals(Arrays.asList("YouTube", "Sleep Cycle"), VoiceCommandService.launchNames(
+        assertEquals(Arrays.asList("YouTube", "Sleep Cycle"), VoiceCommandService.namesAfter(ServerSettings.Phrases.LAUNCH, 
                 Arrays.asList("Hey Eve, launch YouTube", "launch it", "hey evie launch Sleep Cycle"), DEFAULTS, false));
         // Right after the wake word was said on its own.
         assertEquals(Arrays.asList("YouTube"),
-                VoiceCommandService.launchNames(Arrays.asList("launch YouTube"), DEFAULTS, true));
+                VoiceCommandService.namesAfter(ServerSettings.Phrases.LAUNCH, Arrays.asList("launch YouTube"), DEFAULTS, true));
     }
 
     @Test
@@ -69,10 +69,21 @@ public class WakeWordTest {
     @Test
     public void launchPhraseLeavesOtherCommandsAlone() {
         VoiceCommandService.PhraseSource custom = with(ServerSettings.Phrases.LAUNCH, "Open");
-        assertEquals(Arrays.asList(), VoiceCommandService.launchNames(
+        assertEquals(Arrays.asList(), VoiceCommandService.namesAfter(ServerSettings.Phrases.LAUNCH, 
                 Arrays.asList("Hey Eve, open apps"), custom, false));
-        assertEquals(Arrays.asList("YouTube"), VoiceCommandService.launchNames(
+        assertEquals(Arrays.asList("YouTube"), VoiceCommandService.namesAfter(ServerSettings.Phrases.LAUNCH, 
                 Arrays.asList("Hey Eve, open YouTube"), custom, false));
+    }
+
+    @Test
+    public void callsNeedTheWakeWord() {
+        List<String> heard = Arrays.asList("Hey Eve, video call John Smith", "video call Jon");
+        assertEquals(Arrays.asList("John Smith"), VoiceCommandService.namesAfter(
+                ServerSettings.Phrases.VIDEO_CALL, heard, DEFAULTS, false));
+        assertEquals(Arrays.asList(), VoiceCommandService.namesAfter(
+                ServerSettings.Phrases.VOICE_CALL, heard, DEFAULTS, false));
+        assertEquals(Arrays.asList("Mum"), VoiceCommandService.namesAfter(
+                ServerSettings.Phrases.VOICE_CALL, Arrays.asList("voice call Mum"), DEFAULTS, true));
     }
 
     @Test

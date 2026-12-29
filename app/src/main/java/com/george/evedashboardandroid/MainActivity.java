@@ -5,11 +5,14 @@ import android.annotation.SuppressLint;
 import android.app.ActivityManager;
 import android.app.KeyguardManager;
 import android.app.role.RoleManager;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -38,6 +41,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -46,7 +50,6 @@ public class MainActivity extends AppCompatActivity {
     /** Intent action used by VoiceCommandService to open the app drawer. */
     public static final String ACTION_SHOW_APPS = "com.george.evedashboardandroid.SHOW_APPS";
     /** Opens the month calendar (same as the "calendar" voice command). */
-    public static final String ACTION_SHOW_CALENDAR = "com.george.evedashboardandroid.SHOW_CALENDAR";
 
     private static final long TEST_WAKE_DELAY_MS = 10_000L;
 
@@ -60,8 +63,8 @@ public class MainActivity extends AppCompatActivity {
     private TextView voiceStatus;
     private TextView batteryStatus;
     private Button batteryButton;
-    /** Set by {@link #launchFromVoice}, for the next onResume. Main thread only. */
-    private static ComponentName voiceLaunch;
+    /** Set by {@link #openFromVoice}, for the next onResume. Main thread only. */
+    private static Intent voiceLaunch;
     private static long voiceLaunchTime;
     /** If the dashboard couldn't come to the front by then, don't open the app out of the blue. */
     private static final long VOICE_LAUNCH_VALID_MS = 10_000L;
@@ -79,13 +82,12 @@ public class MainActivity extends AppCompatActivity {
     private View drawer;
     private DrawerLayout settingsDrawer;
     private ChatWindow chatWindow;
-    private CalendarWindow calendarWindow;
     private ServerSettingsPages serverPages;
     private TextView settingsTitle;
     private View settingsBack;
     private View settingsScroll;
-    private View pageMenu, pagePermissions, pageOpenWebUi, pageWebDav, pageVoice;
-    private TextView permissionsSummary, openWebUiSummary, webDavSummary, voiceSummary;
+    private View pageMenu, pagePermissions, pageOpenWebUi, pageVoice;
+    private TextView permissionsSummary, openWebUiSummary, voiceSummary;
     private AppDrawerAdapter drawerAdapter;
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -96,6 +98,17 @@ public class MainActivity extends AppCompatActivity {
                 if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) {
                     // Permanently denied: the only way back is the system settings page.
                     openAppSettings();
+                }
+                refreshStatus();
+            });
+
+    private final ActivityResultLauncher<String[]> callPermissionsLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), granted -> {
+                for (Map.Entry<String, Boolean> e : granted.entrySet()) {
+                    if (!e.getValue() && !shouldShowRequestPermissionRationale(e.getKey())) {
+                        openAppSettings(); // permanently denied, as above
+                        break;
+                    }
                 }
                 refreshStatus();
             });
@@ -113,12 +126,36 @@ public class MainActivity extends AppCompatActivity {
         boolean busy = (settingsDrawer != null && settingsDrawer.isDrawerOpen(GravityCompat.END))
                 || (drawer != null && drawer.getVisibility() == View.VISIBLE)
                 // The voice chat keeps the screen on until "sleep" (or its close button).
-                || ChatSession.get().keepsScreenOn()
-                || CalendarSession.get().isVisible();
+                || ChatSession.get().keepsScreenOn();
         if (busy) scheduleSleep();
         else SleepHelper.sleepNow(this);
     };
 
+    private TextView batteryLevel;
+    private BatteryIconView batteryIcon;
+    /** Keeps the battery percentage and icon up to date while the dashboard is on screen. */
+    private final BroadcastReceiver batteryReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+            int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+            if (level < 0 || scale <= 0) return;
+            int percent = Math.round(100f * level / scale);
+            batteryLevel.setText(getString(R.string.battery_level, percent));
+            // Plugged in rather than charging: a full battery on the charger isn't "charging".
+            boolean pluggedIn = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
+            batteryLevel.setContentDescription(getString(pluggedIn
+                    ? R.string.battery_level_plugged_in : R.string.battery_level_description, percent));
+            batteryLevel.setTextColor(ContextCompat.getColor(context,
+                    BatteryIconView.isLow(percent, pluggedIn) ? R.color.dash_error : R.color.dash_text_dim));
+            batteryIcon.setLevel(percent, pluggedIn);
+        }
+    };
+
+    private TextView callsStatus;
+    private Button callsButton;
+    private TextView callerStatus;
+    private Button callerButton;
     private TextView sleepStatus;
     private Button sleepButton;
 
@@ -154,6 +191,8 @@ public class MainActivity extends AppCompatActivity {
         micButton = findViewById(R.id.btn_mic);
         homeButton = findViewById(R.id.btn_home);
         drawer = findViewById(R.id.drawer);
+        batteryLevel = findViewById(R.id.battery_level);
+        batteryIcon = findViewById(R.id.battery_icon);
         chatWindow = new ChatWindow(this, () -> ChatSession.get().close());
         settingsDrawer = findViewById(R.id.main);
         findViewById(R.id.btn_settings).setOnClickListener(v -> settingsDrawer.openDrawer(GravityCompat.END));
@@ -178,19 +217,16 @@ public class MainActivity extends AppCompatActivity {
         pageMenu = findViewById(R.id.settings_page_menu);
         pagePermissions = findViewById(R.id.settings_page_permissions);
         pageOpenWebUi = findViewById(R.id.settings_page_openwebui);
-        pageWebDav = findViewById(R.id.settings_page_webdav);
         pageVoice = findViewById(R.id.settings_page_voice);
         voiceSummary = findViewById(R.id.menu_voice_summary);
         permissionsSummary = findViewById(R.id.menu_permissions_summary);
         openWebUiSummary = findViewById(R.id.menu_openwebui_summary);
-        webDavSummary = findViewById(R.id.menu_webdav_summary);
         // The round icon under the clock: the Open WebUI model's picture.
         ServerSettings serverSettings = new ServerSettings(this);
         ModelIcon modelIcon = new ModelIcon(this, findViewById(R.id.status_icon), serverSettings,
                 findViewById(R.id.model_ring_1), findViewById(R.id.model_ring_2));
         modelIcon.refresh();
         serverPages = new ServerSettingsPages(this, serverSettings, modelIcon::refresh);
-        calendarWindow = new CalendarWindow(this, new CalDavClient(serverSettings));
 
         settingsBack.setOnClickListener(v -> showSettingsPage(pageMenu, R.string.settings));
         findViewById(R.id.menu_permissions).setOnClickListener(v ->
@@ -203,14 +239,18 @@ public class MainActivity extends AppCompatActivity {
             serverPages.load();
             showSettingsPage(pageOpenWebUi, R.string.menu_openwebui);
         });
-        findViewById(R.id.menu_webdav).setOnClickListener(v -> {
-            serverPages.load();
-            showSettingsPage(pageWebDav, R.string.menu_webdav);
-        });
         voiceStatus = findViewById(R.id.voice_status);
         batteryStatus = findViewById(R.id.battery_status);
         batteryButton = findViewById(R.id.btn_battery);
         batteryButton.setOnClickListener(v -> openSystemScreen(this::requestNoBatteryOptimization));
+        callsStatus = findViewById(R.id.calls_status);
+        callsButton = findViewById(R.id.btn_calls);
+        callsButton.setOnClickListener(v -> openSystemScreen(() ->
+                callPermissionsLauncher.launch(WhatsAppContacts.PERMISSIONS)));
+        callerStatus = findViewById(R.id.caller_status);
+        callerButton = findViewById(R.id.btn_caller);
+        callerButton.setOnClickListener(v -> openSystemScreen(() ->
+                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
         sleepStatus = findViewById(R.id.sleep_status);
         sleepButton = findViewById(R.id.btn_sleep);
         sleepButton.setOnClickListener(v -> openSystemScreen(() ->
@@ -241,7 +281,7 @@ public class MainActivity extends AppCompatActivity {
         drawerAdapter = new AppDrawerAdapter(this);
         grid.setAdapter(drawerAdapter);
         grid.setOnItemClickListener((parent, view, position, id) ->
-                launchApp(drawerAdapter.getItem(position).component));
+                openApp(launchIntent(drawerAdapter.getItem(position).component)));
 
         // A launcher must not finish on Back; use Back only to close the settings or app drawer.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -261,25 +301,23 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
+        // Android sends the current level at once, then every change.
+        ContextCompat.registerReceiver(this, batteryReceiver,
+                new IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED);
         VoiceCommandService.setStatusListener(status -> voiceStatus.setText(status));
         ChatSession.get().setListener(() -> {
             chatWindow.render();
             scheduleSleep(); // closing the chat starts the idle countdown again
         });
         chatWindow.render();
-        CalendarSession.get().setListener(() -> {
-            calendarWindow.render();
-            scheduleSleep(); // closing the calendar starts the idle countdown again
-        });
-        calendarWindow.render();
     }
 
     @Override
     protected void onStop() {
+        unregisterReceiver(batteryReceiver);
         VoiceCommandService.setStatusListener(null);
         ChatSession.get().setListener(null);
         chatWindow.pause();
-        CalendarSession.get().setListener(null);
         super.onStop();
     }
 
@@ -288,10 +326,10 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         refreshStatus();
         boolean showingPrompt = startVoice();
-        ComponentName app = takeVoiceLaunch();
-        if (app != null) {
+        Intent voiceIntent = takeVoiceLaunch();
+        if (voiceIntent != null) {
             // Only passing through: unpin if needed, and pin when the user comes back.
-            openSystemScreen(() -> launchApp(app));
+            openSystemScreen(() -> openApp(voiceIntent));
             scheduleSleep();
             return;
         }
@@ -346,8 +384,6 @@ public class MainActivity extends AppCompatActivity {
         if (intent == null) return;
         if (ACTION_SHOW_APPS.equals(intent.getAction())) {
             showDrawer(true);
-        } else if (ACTION_SHOW_CALENDAR.equals(intent.getAction())) {
-            CalendarSession.get().show();
         } else if (Intent.ACTION_MAIN.equals(intent.getAction())) {
             // Pressing Home while already on the home screen: go back to the plain dashboard.
             closeSettings();
@@ -361,7 +397,7 @@ public class MainActivity extends AppCompatActivity {
 
     /** Shows one page of the settings drawer (the menu or a submenu) and hides the others. */
     private void showSettingsPage(View page, int titleRes) {
-        for (View p : new View[]{pageMenu, pagePermissions, pageOpenWebUi, pageWebDav, pageVoice}) {
+        for (View p : new View[]{pageMenu, pagePermissions, pageOpenWebUi, pageVoice}) {
             p.setVisibility(p == page ? View.VISIBLE : View.GONE);
         }
         settingsTitle.setText(titleRes);
@@ -393,6 +429,14 @@ public class MainActivity extends AppCompatActivity {
         batteryStatus.setText(unrestricted ? R.string.battery_yes : R.string.battery_no);
         batteryButton.setVisibility(unrestricted ? View.GONE : View.VISIBLE);
 
+        boolean calls = WhatsAppContacts.isAllowed(this);
+        callsStatus.setText(calls ? R.string.calls_yes : R.string.calls_no);
+        callsButton.setVisibility(calls ? View.GONE : View.VISIBLE);
+
+        boolean caller = WhatsAppCaller.isEnabled(this);
+        callerStatus.setText(caller ? R.string.caller_yes : R.string.caller_no);
+        callerButton.setVisibility(caller ? View.GONE : View.VISIBLE);
+
         boolean canSleep = SleepHelper.isAllowed(this);
         sleepStatus.setText(canSleep ? R.string.sleep_yes : R.string.sleep_no);
         sleepButton.setVisibility(canSleep ? View.GONE : View.VISIBLE);
@@ -404,12 +448,11 @@ public class MainActivity extends AppCompatActivity {
 
         boolean pinned = isPinned();
         int needAttention = (mic ? 0 : 1) + (home ? 0 : 1) + (unrestricted ? 0 : 1)
-                + (secureLock ? 1 : 0) + (pinned ? 0 : 1) + (canSleep ? 0 : 1);
+                + (secureLock ? 1 : 0) + (pinned ? 0 : 1) + (canSleep ? 0 : 1) + (calls ? 0 : 1) + (caller ? 0 : 1);
         permissionsSummary.setText(needAttention == 0
                 ? getString(R.string.permissions_all_good)
                 : getResources().getQuantityString(R.plurals.permissions_need_attention, needAttention, needAttention));
         openWebUiSummary.setText(serverPages.openWebUiSummary());
-        webDavSummary.setText(serverPages.webDavSummary());
         voiceSummary.setText(serverPages.voiceSummary());
 
         pinStatus.setText(pinned ? R.string.pin_yes : R.string.pin_no);
@@ -566,29 +609,31 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Opens an app for the "launch" voice command: brings the dashboard to the front, which then
+     * Opens another app's screen for a voice command ("launch", "video call"): brings the dashboard to the front, which then
      * opens the app from {@link #onResume}. Not an intent action, because this activity is
      * exported and other apps must not be able to unpin the dashboard this way.
      */
-    static void launchFromVoice(Context context, ComponentName app) {
-        voiceLaunch = app;
+    static void openFromVoice(Context context, Intent intent) {
+        voiceLaunch = intent;
         voiceLaunchTime = SystemClock.elapsedRealtime();
         WakeHelper.wakeNow(context);
     }
 
-    /** The app waiting to be opened by voice, or null. Forgets it, also if it is out of date. */
-    private static ComponentName takeVoiceLaunch() {
-        ComponentName app = voiceLaunch;
+    /** The screen waiting to be opened by voice, or null. Forgets it, also if it is out of date. */
+    private static Intent takeVoiceLaunch() {
+        Intent intent = voiceLaunch;
         voiceLaunch = null;
-        return SystemClock.elapsedRealtime() - voiceLaunchTime < VOICE_LAUNCH_VALID_MS ? app : null;
+        return SystemClock.elapsedRealtime() - voiceLaunchTime < VOICE_LAUNCH_VALID_MS ? intent : null;
     }
 
-    private void launchApp(ComponentName app) {
-        Intent intent = new Intent(Intent.ACTION_MAIN)
+    static Intent launchIntent(ComponentName app) {
+        return new Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER)
                 .setComponent(app)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+    }
 
+    private void openApp(Intent intent) {
         KeyguardManager km = getSystemService(KeyguardManager.class);
         if (km != null && km.isKeyguardLocked()) {
             // We are showing over the lock screen: ask the user to unlock first, then launch.

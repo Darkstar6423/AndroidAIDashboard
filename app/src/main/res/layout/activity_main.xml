@@ -71,9 +71,6 @@
         <!-- Voice chat with Open WebUI, over the clock -->
         <include layout="@layout/chat_window" />
 
-        <!-- Month calendar from WebDAV/CalDAV, over the chat -->
-        <include layout="@layout/calendar_window" />
-
         <!-- Shown while a question is being answered; sits in the strip above the panels -->
         <LinearLayout
             android:id="@+id/waiting_indicator"
@@ -94,7 +91,7 @@
                 android:layout_marginEnd="12dp"
                 android:importantForAccessibility="no"
                 android:indeterminate="true"
-                android:indeterminateTint="@color/cal_today_line" />
+                android:indeterminateTint="@color/dash_accent" />
 
             <Chronometer
                 android:id="@+id/waiting_timer"
@@ -103,6 +100,32 @@
                 android:format="@string/chat_waiting"
                 android:textColor="@color/dash_text"
                 android:textSize="16sp" />
+        </LinearLayout>
+
+        <!-- Battery icon and percentage, level with the settings button -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.george.evedashboardandroid.BatteryIconView
+                android:id="@+id/battery_icon"
+                android:layout_width="34dp"
+                android:layout_height="17dp"
+                android:layout_marginEnd="8dp"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:id="@+id/battery_level"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/dash_text_dim"
+                android:textSize="18sp"
+                tools:text="85%" />
         </LinearLayout>
 
         <ImageButton
@@ -199,7 +222,6 @@
             <include layout="@layout/settings_page_menu" />
             <include layout="@layout/settings_page_permissions" />
             <include layout="@layout/settings_page_openwebui" />
-            <include layout="@layout/settings_page_webdav" />
             <include layout="@layout/settings_page_voice" />
         </LinearLayout>
     </ScrollView>

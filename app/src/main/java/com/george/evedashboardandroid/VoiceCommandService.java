@@ -51,8 +51,9 @@ import java.util.regex.Pattern;
  * recognizer does not hear the tablet's own voice.
  *
  * To add a command: add an entry to {@link #COMMANDS} below, its phrases to
- * {@link ServerSettings.Phrases}, and a box for them to the Voice settings page. The one exception is
- * "launch &lt;app&gt;", which has to pick out the app's name: see {@link #launchNames}.
+ * {@link ServerSettings.Phrases}, and a box for them to the Voice settings page. The exceptions are
+ * "launch &lt;app&gt;" and "video call"/"voice call &lt;contact&gt;", which have to pick out the
+ * name: see {@link #namesAfter}.
  */
 public class VoiceCommandService extends Service {
 
@@ -97,6 +98,10 @@ public class VoiceCommandService extends Service {
     /** How long to wait before listening again after an error, so a broken recognizer doesn't spin. */
     private static final long RESTART_DELAY_MS = 500L;
     private static final long ERROR_RESTART_DELAY_MS = 2_000L;
+
+    /** Listening pauses during calls. How often to check if one is over, and how long one may take to start. */
+    private static final long CALL_CHECK_MS = 2_000L;
+    private static final long CALL_START_MS = WhatsAppCaller.TIMEOUT_MS + 5_000L;
 
     /**
      * Streams muted while listening, to silence the recognizer's start/stop beeps. Recent Google
@@ -154,12 +159,14 @@ public class VoiceCommandService extends Service {
                     false,
                     (s, heard) -> s.goToSleep()),
 
-            // WebDAV/CalDAV: opens the month grid instead of going to Open WebUI.
+            // The tablet's own calendar app (the default one, if there are several).
             new Command("Show calendar",
                     ServerSettings.Phrases.CALENDAR,
                     (s, heard) -> {
-                        CalendarSession.get().show();
-                        WakeHelper.wakeNow(s);
+                        s.endConversation();
+                        MainActivity.openFromVoice(s, Intent.makeMainSelectorActivity(
+                                Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     }),
 
             new Command("Wake screen",
@@ -242,6 +249,8 @@ public class VoiceCommandService extends Service {
     private boolean cueFollowUp;
     /** Follow-ups without the wake word are taken until this time (elapsedRealtime). */
     private long followUpUntil;
+    /** A call was just requested: don't listen until this time (elapsedRealtime). */
+    private long callStartingUntil;
 
     @Override
     public void onCreate() {
@@ -338,6 +347,13 @@ public class VoiceCommandService extends Service {
 
     private void listen() {
         if (!running || speaking || thinking || recognizer == null) return;
+        if (inCall()) {
+            // Leave the microphone to the call, and don't act on what is said in it.
+            setBeepsMuted(false);
+            postStatus(getString(R.string.voice_status_in_call));
+            scheduleListen(CALL_CHECK_MS, false);
+            return;
+        }
         setBeepsMuted(true);
         try {
             recognizer.startListening(recognizerIntent);
@@ -424,8 +440,17 @@ public class VoiceCommandService extends Service {
         PhraseSource settings = serverSettings::getPhrases;
         List<String> wakeWords = settings.get(ServerSettings.Phrases.WAKE);
 
-        // "Launch <app>" goes first: the app's name may contain another command ("Sleep Cycle").
-        List<String> launchNames = launchNames(candidates, settings, awaitingQuestion || inConversation());
+        // Commands followed by a name go first: it may contain another command ("Sleep Cycle").
+        boolean expecting = awaitingQuestion || inConversation();
+        for (boolean video : new boolean[] {true, false}) {
+            List<String> people = namesAfter(video ? ServerSettings.Phrases.VIDEO_CALL
+                    : ServerSettings.Phrases.VOICE_CALL, candidates, settings, expecting);
+            if (!people.isEmpty()) {
+                call(people, video);
+                return;
+            }
+        }
+        List<String> launchNames = namesAfter(ServerSettings.Phrases.LAUNCH, candidates, settings, expecting);
         if (!launchNames.isEmpty()) {
             launchApp(launchNames);
             return;
@@ -491,19 +516,21 @@ public class VoiceCommandService extends Service {
     }
 
     /**
-     * The app names in guesses that say "launch ..." right after a wake word, or on their own if
-     * {@code expecting} (the wake word was just said, or this is a follow-up). Without a wake
-     * word it is ignored, so talk in the room doesn't open apps. A sentence that is exactly
+     * The names in guesses that say "launch ..." (or "video call ...", by {@code which}) right
+     * after a wake word, or on their own if {@code expecting} (the wake word was just said, or
+     * this is a follow-up). Without a wake word it is ignored, so talk in the room doesn't open
+     * apps or call people. A sentence that is exactly
      * another command's phrase is left to that command, so "open" can be a launch phrase
      * without breaking "open apps".
      */
-    static List<String> launchNames(List<String> candidates, PhraseSource settings, boolean expecting) {
+    static List<String> namesAfter(ServerSettings.Phrases which, List<String> candidates,
+                                   PhraseSource settings, boolean expecting) {
         List<String> names = new ArrayList<>();
         for (String candidate : candidates) {
             String request = questionAfterWakeWord(candidate, settings.get(ServerSettings.Phrases.WAKE));
             if (request == null && expecting) request = candidate;
             if (request == null || isCommandPhrase(request, settings)) continue;
-            String name = AppMatcher.nameIn(request, settings.get(ServerSettings.Phrases.LAUNCH));
+            String name = AppMatcher.nameIn(request, settings.get(which));
             if (name != null) names.add(name);
         }
         return names;
@@ -523,19 +550,95 @@ public class VoiceCommandService extends Service {
     private void launchApp(List<String> names) {
         Log.i(TAG, "Launch " + names);
         // What the app plays or people say while using it isn't a follow-up question.
-        awaitingQuestion = false;
-        cueFollowUp = false;
-        followUpUntil = 0;
+        endConversation();
         postStatus(getString(R.string.voice_status_launching, names.get(0)));
         // Listing the apps can be slow, so not on the main thread.
         new Thread(() -> {
             AppDrawerAdapter.AppEntry app = AppMatcher.find(AppDrawerAdapter.loadApps(this), names);
             sleepHandler.post(() -> {
                 if (!running) return;
-                if (app != null) MainActivity.launchFromVoice(this, app.component);
+                if (app != null) MainActivity.openFromVoice(this, MainActivity.launchIntent(app.component));
                 else speak("I couldn't find an app called " + names.get(0) + ".");
             });
         }, "launch-app").start();
+    }
+
+    /** The "video call" and "voice call" commands: calls a contact with WhatsApp. */
+    private void call(List<String> names, boolean video) {
+        endConversation();
+        if (!WhatsAppContacts.isAllowed(this)) {
+            speak("I'm not allowed to make calls yet. Approve WhatsApp calls in settings, permissions.");
+            return;
+        }
+        postStatus(getString(R.string.voice_status_calling, names.get(0)));
+        new Thread(() -> {
+            List<WhatsAppContacts.Entry> everyone;
+            List<WhatsAppContacts.Entry> found;
+            try {
+                everyone = WhatsAppContacts.load(this, video);
+                // WhatsApp made no call entries: go by phone number.
+                if (everyone.isEmpty()) everyone = WhatsAppContacts.loadPhones(this);
+                found = WhatsAppContacts.find(everyone, names);
+            } catch (Exception e) {
+                Log.w(TAG, "Could not prepare the call", e);
+                sleepHandler.post(() -> {
+                    if (running) speak("Something went wrong preparing the call.");
+                });
+                return;
+            }
+            boolean none = everyone.isEmpty();
+            startCall(names, video, none, found);
+        }, "whatsapp-call").start();
+    }
+
+    /** Second half of {@link #call}, from its thread: calls the person found, or says why not. */
+    private void startCall(List<String> names, boolean video, boolean none, List<WhatsAppContacts.Entry> found) {
+        sleepHandler.post(() -> {
+            if (!running) return;
+            if (found.size() == 1) {
+                // Keep quiet while WhatsApp starts; after that the audio mode shows the call.
+                callStartingUntil = SystemClock.elapsedRealtime() + CALL_START_MS;
+                if (recognizer != null) recognizer.cancel();
+                scheduleListen(0, false);
+                WhatsAppContacts.Entry person = found.get(0);
+                if (person.number == null) {
+                    MainActivity.openFromVoice(this, WhatsAppContacts.callIntent(person, video));
+                    return;
+                }
+                boolean pressing = WhatsAppCaller.request(person.name, person.number, video, reason -> {
+                    if (!running) return;
+                    callStartingUntil = 0;
+                    if (!inCall()) speak(reason);
+                });
+                MainActivity.openFromVoice(this, WhatsAppContacts.chatIntent(person));
+                if (!pressing) {
+                    callStartingUntil = 0;
+                    speak("I'm opening the chat. To let me press the call button too, "
+                            + "turn that on in settings, permissions.");
+                }
+            } else if (none) {
+                speak("I can't see any contacts with a phone number on this tablet.");
+            } else if (found.isEmpty()) {
+                speak("I couldn't find " + names.get(0) + " in your contacts.");
+            } else {
+                speak("I found more than one match: " + found.get(0).name + " and " + found.get(1).name
+                        + (found.size() > 2 ? ", and others" : "") + ". Please try again with the full name.");
+            }
+        });
+    }
+
+    private void endConversation() {
+        awaitingQuestion = false;
+        cueFollowUp = false;
+        followUpUntil = 0;
+    }
+
+    /** A call (WhatsApp, phone, ...) is ringing, in progress, or being started by {@link #call}. */
+    private boolean inCall() {
+        if (SystemClock.elapsedRealtime() < callStartingUntil) return true;
+        int mode = audio != null ? audio.getMode() : AudioManager.MODE_NORMAL;
+        return mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_IN_CALL
+                || mode == AudioManager.MODE_RINGTONE;
     }
 
     /** Sends a question to Open WebUI; listening pauses until the answer has been read out. */
@@ -569,13 +672,10 @@ public class VoiceCommandService extends Service {
         });
     }
 
-    /** The "sleep" command: close the chat and calendar, end the conversation, turn the screen off. */
+    /** The "sleep" command: close the chat, end the conversation, turn the screen off. */
     private void goToSleep() {
-        awaitingQuestion = false;
-        cueFollowUp = false;
-        followUpUntil = 0;
+        endConversation();
         ChatSession.get().close();
-        CalendarSession.get().close();
         if (chat != null) chat.reset();
         ChatSession.get().cancelWaiting();
         // A moment for the dashboard to redraw without the chat before the screen goes off.

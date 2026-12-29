@@ -9,7 +9,5 @@
     <color name="dash_surface">#FF161B22</color>
     <color name="dash_error">#FFF85149</color>
     <color name="chat_user_bubble">#FF1F3A5F</color>
-    <color name="cal_grid_line">#22FFFFFF</color>
-    <color name="cal_today_fill">#1A58A6FF</color>
-    <color name="cal_today_line">#FF58A6FF</color>
+    <color name="dash_accent">#FF58A6FF</color>
 </resources>

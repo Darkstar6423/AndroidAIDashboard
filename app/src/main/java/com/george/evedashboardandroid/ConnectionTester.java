@@ -13,16 +13,13 @@ import java.util.concurrent.TimeUnit;
 
 import okhttp3.Call;
 import okhttp3.Callback;
-import okhttp3.Credentials;
 import okhttp3.HttpUrl;
-import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
-import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 
-/** Checks that the Open WebUI and WebDAV settings actually reach a working server. */
+/** Checks that the Open WebUI settings actually reach a working server. */
 public final class ConnectionTester {
 
     /** Result of a test, delivered on the main thread. */
@@ -67,37 +64,6 @@ public final class ConnectionTester {
             } catch (Exception e) {
                 return fail("Connected, but the reply was not an Open WebUI model list");
             }
-        });
-    }
-
-    /** Checks the folder exists and the login works: PROPFIND {url} with Depth 0. */
-    public static void testWebDav(String url, String username, String password, Result result) {
-        HttpUrl folder = HttpUrl.parse(ServerSettings.cleanUrl(url) + "/");
-        if (folder == null) {
-            result.onResult(false, "Enter a full address starting with http:// or https://");
-            return;
-        }
-        RequestBody body = RequestBody.create(
-                "<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:resourcetype/></d:prop></d:propfind>",
-                MediaType.get("application/xml; charset=utf-8"));
-        Request.Builder request = new Request.Builder()
-                .url(folder)
-                .header("Depth", "0")
-                .method("PROPFIND", body);
-        if (!username.trim().isEmpty()) {
-            request.header("Authorization", Credentials.basic(username.trim(), password));
-        }
-
-        run(request.build(), result, (code, reply) -> {
-            if (code == 207) {
-                return reply.contains("collection")
-                        ? ok("Connected. Folder found.")
-                        : fail("Connected, but that address is a file, not a folder");
-            }
-            if (code == 401 || code == 403) return fail("Login rejected (" + code + "). Check username and password");
-            if (code == 404) return fail("Folder not found (404)");
-            if (code == 405) return fail("Server does not speak WebDAV at this address (405)");
-            return fail("Unexpected response " + code);
         });
     }
 

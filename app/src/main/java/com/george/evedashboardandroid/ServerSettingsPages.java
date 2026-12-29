@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Binds the "Voice", "Open WebUI" and "WebDAV" pages of the settings drawer: loads the saved values into
+ * Binds the "Voice" and "Open WebUI" pages of the settings drawer: loads the saved values into
  * the fields, and handles the Save and Test connection buttons.
  */
 public final class ServerSettingsPages {
@@ -27,9 +27,6 @@ public final class ServerSettingsPages {
     private final EditText owuiUrl, owuiKey, owuiModel, owuiFollowUp;
     private final TextInputLayout owuiFollowUpLayout;
     private final TextView owuiResult;
-
-    private final EditText davUrl, davUser, davPass;
-    private final TextView davResult;
 
     /** The phrase boxes on the Voice page. */
     private final Map<ServerSettings.Phrases, TextInputLayout> phraseFields =
@@ -50,16 +47,11 @@ public final class ServerSettingsPages {
         Button owuiSave = activity.findViewById(R.id.owui_save);
         Button owuiTest = activity.findViewById(R.id.owui_test);
 
-        davUrl = activity.findViewById(R.id.dav_url);
-        davUser = activity.findViewById(R.id.dav_user);
-        davPass = activity.findViewById(R.id.dav_pass);
-        davResult = activity.findViewById(R.id.dav_result);
-        Button davSave = activity.findViewById(R.id.dav_save);
-        Button davTest = activity.findViewById(R.id.dav_test);
-
         phraseFields.put(ServerSettings.Phrases.WAKE, activity.findViewById(R.id.voice_wake_layout));
         phraseFields.put(ServerSettings.Phrases.SLEEP, activity.findViewById(R.id.voice_sleep_layout));
         phraseFields.put(ServerSettings.Phrases.LAUNCH, activity.findViewById(R.id.voice_launch_layout));
+        phraseFields.put(ServerSettings.Phrases.VIDEO_CALL, activity.findViewById(R.id.voice_video_call_layout));
+        phraseFields.put(ServerSettings.Phrases.VOICE_CALL, activity.findViewById(R.id.voice_voice_call_layout));
         phraseFields.put(ServerSettings.Phrases.CALENDAR, activity.findViewById(R.id.voice_calendar_layout));
         phraseFields.put(ServerSettings.Phrases.DASHBOARD, activity.findViewById(R.id.voice_dashboard_layout));
         phraseFields.put(ServerSettings.Phrases.APP_DRAWER, activity.findViewById(R.id.voice_app_drawer_layout));
@@ -112,21 +104,6 @@ public final class ServerSettingsPages {
                 show(owuiResult, ok, message);
             });
         });
-
-        davSave.setOnClickListener(v -> {
-            settings.setWebDav(text(davUrl), text(davUser), text(davPass));
-            show(davResult, true, activity.getString(R.string.server_saved));
-            hideKeyboard(v);
-        });
-        davTest.setOnClickListener(v -> {
-            hideKeyboard(v);
-            show(davResult, true, activity.getString(R.string.server_testing));
-            davTest.setEnabled(false);
-            ConnectionTester.testWebDav(text(davUrl), text(davUser), text(davPass), (ok, message) -> {
-                davTest.setEnabled(true);
-                show(davResult, ok, message);
-            });
-        });
     }
 
     /** The follow-up field as a number of seconds, or null if it isn't a whole number in range. */
@@ -148,11 +125,6 @@ public final class ServerSettingsPages {
         owuiModel.setText(settings.getOpenWebUiModel());
         owuiResult.setVisibility(View.GONE);
 
-        davUrl.setText(settings.getWebDavUrl());
-        davUser.setText(settings.getWebDavUsername());
-        davPass.setText(settings.getWebDavPassword());
-        davResult.setVisibility(View.GONE);
-
         phraseFields.forEach((which, field) -> showPhrases(field, settings.getPhrases(which)));
         voiceResult.setVisibility(View.GONE);
     }
@@ -171,11 +143,6 @@ public final class ServerSettingsPages {
     public String openWebUiSummary() {
         return settings.isOpenWebUiConfigured()
                 ? settings.getOpenWebUiUrl() : activity.getString(R.string.server_not_set_up);
-    }
-
-    public String webDavSummary() {
-        return settings.isWebDavConfigured()
-                ? settings.getWebDavUrl() : activity.getString(R.string.server_not_set_up);
     }
 
     private void show(TextView view, boolean ok, String message) {

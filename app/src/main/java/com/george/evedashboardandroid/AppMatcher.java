@@ -14,13 +14,13 @@ final class AppMatcher {
     private AppMatcher() {}
 
     /**
-     * The app name in "launch ...", or null if the request doesn't start with a launch phrase
+     * The name in "launch ..." or "video call ...", or null if the request doesn't start with one of the phrases
      * followed by something. The longest phrase wins ("open up maps": "open up", not "open").
      */
     @Nullable
-    static String nameIn(String request, List<String> launchPhrases) {
+    static String nameIn(String request, List<String> phrases) {
         String name = null;
-        for (String phrase : launchPhrases) {
+        for (String phrase : phrases) {
             StringBuilder regex = new StringBuilder("(?isu)^[^\\p{L}\\d]*");
             boolean any = false;
             for (String word : phrase.split("[^\\p{L}\\d]+")) {
@@ -82,7 +82,7 @@ final class AppMatcher {
     }
 
     /** Lower-case words without accents, separated by single spaces. */
-    private static String words(String s) {
+    static String words(String s) {
         return Normalizer.normalize(s, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}+", "")
                 .toLowerCase(Locale.ROOT)
