@@ -70,6 +70,11 @@
             android:inputType="textMultiLine|textCapSentences" />
     </com.google.android.material.textfield.TextInputLayout>
 
+    <TextView
+        style="@style/SettingsHelp"
+        android:layout_marginTop="16dp"
+        android:text="@string/voice_audio_call_help" />
+
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/voice_voice_call_layout"
         style="@style/SettingsField"
